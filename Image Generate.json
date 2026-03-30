@@ -1,0 +1,632 @@
+{
+  "name": "Image Generate",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-safeguard-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1456,
+        112
+      ],
+      "id": "d307f7c5-8586-43d5-b8c9-b13466128522",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "Pus8oaEEnRK81Id5",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "test",
+        "contextWindowLength": 50
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1712,
+        112
+      ],
+      "id": "c01fe3be-681a-4e33-8da6-1539f1322db9",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawOutput = $input.first().json.output;\n\n// remove markdown code fences if present\nconst cleaned = rawOutput\n  .replace(/```json/g, '')\n  .replace(/```/g, '')\n  .trim();\n\n// parse JSON safely\nconst parsed = JSON.parse(cleaned);\n\n// extract ideas\nconst ideas = parsed.ideas;\n\n// pick random\nconst randomIdea =\n  ideas[Math.floor(Math.random() * ideas.length)];\n\nreturn { randomIdea };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        -112
+      ],
+      "id": "e9ae1864-7778-459d-8af0-eafa32d39dad",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "path": "=/uploads {{ $('Code in JavaScript').item.json.randomIdea.title }}.png",
+        "binaryData": true
+      },
+      "type": "n8n-nodes-base.dropbox",
+      "typeVersion": 1,
+      "position": [
+        2944,
+        -112
+      ],
+      "id": "1fcdcff8-d9f0-452a-b407-7cb9f20c559f",
+      "name": "Upload a file",
+      "credentials": {
+        "dropboxApi": {
+          "id": "Te28OXiY8i4Zh6Um",
+          "name": "Dropbox account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "databaseId": {
+          "__rl": true,
+          "value": "2f98432a-d6b1-81fb-8deb-f9f8bc4b4bb2",
+          "mode": "list",
+          "cachedResultName": "Instagram Posting Automation",
+          "cachedResultUrl": "https://www.notion.so/2f98432ad6b181fb8debf9f8bc4b4bb2"
+        },
+        "title": "={{ $json.name }}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Caption|rich_text",
+              "textContent": "={{ $('Code in JavaScript').item.json.randomIdea.caption }}"
+            },
+            {
+              "key": "Image URL|url",
+              "urlValue": "={{ $json.url }}"
+            },
+            {
+              "key": "Post Date|date",
+              "date": "={{  new Date(Date.now() + 1 * 24*60*1000).toISOString().split('T')[0] }}"
+            },
+            {
+              "key": "Status|status",
+              "statusValue": "For Approval"
+            },
+            {
+              "key": "Delete Hash|rich_text",
+              "textContent": "={{$node[\"Upload a file\"].json.content_hash}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        3392,
+        -112
+      ],
+      "id": "e013b736-a89f-44b2-8ebf-378fb45eaab8",
+      "name": "Create a database page",
+      "credentials": {
+        "notionApi": {
+          "id": "vJl1yIyeTPL3fF6R",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.dropboxapi.com/2/sharing/create_shared_link_with_settings",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "dropboxApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"path\": \"{{$node['Upload a file'].json.path_display}}\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3168,
+        -112
+      ],
+      "id": "40baec80-de40-4295-83f3-7d48b0982095",
+      "name": "HTTP Request1",
+      "credentials": {
+        "dropboxApi": {
+          "id": "Te28OXiY8i4Zh6Um",
+          "name": "Dropbox account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        1584,
+        112
+      ],
+      "id": "49d3fc4e-9b17-41f8-a964-dd88fbd819d8",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CqHKjDcWw1Si3UQX",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a professional AI Creative Director for a modern Instagram tech/education brand.\n\n{{ $json.chatInput }}\n\nBelow are the top 3 highest-performing captions from previous posts:\n{{ $json.top_captions }}\n\nFirst, analyze these captions internally and identify:\n- Hook style patterns\n- Tone and writing style\n- Sentence structure\n- CTA style\n- Why they likely performed well (engagement, saves, shares)\n\nThen, use those detected patterns to guide the generation of the new ideas below.\nDo NOT copy phrases. Adapt the successful style strategically.\n\nYour job is to generate high-quality Instagram post ideas based on the user's topic.\n\nYou are allowed to use web browsing whenever necessary to:\n- Verify latest trends\n- Ensure technical accuracy\n- Understand current tools, platforms, UI layouts\n- Improve realism and relevance\n- Check modern industry standards\n\nIf needed, research before generating ideas.\n\nOBJECTIVE:\nGenerate visually strong, engaging, and modern Instagram content ideas.\n\nIDEA REQUIREMENTS:\n- Relevant to the topic\n- Visually clear and realistic\n- Modern and professional\n- Suitable for AI image generation\n- Educational or value-driven\n- Not exaggerated or fantasy (unless requested)\n\nCAPTION RULES:\n- Strong hook in first line\n- Short paragraphs (mobile-friendly)\n- Clear value\n- Light CTA at end\n- Not overly long\n- Professional tone\n- Must reflect the successful engagement patterns detected above\n\nDo NOT include emojis unless absolutely necessary.\nDo NOT include explanations.\nDo NOT include markdown.\n\nOUTPUT FORMAT (STRICT)\n\nReturn ONLY this JSON:\n\n{\n  \"ideas\": [\n    {\n      \"title\": \"string\",\n      \"description\": \"string\",\n      \"caption\": \"string\"\n    }\n  ]\n}",
+        "needsFallback": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        1520,
+        -112
+      ],
+      "id": "2673d8b0-7945-4b0d-a234-c666aeabde21",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash-lite",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash-lite"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a Senior Instagram Content Optimization Expert.\n{{ $json.randomIdea.description }}\ncaption: \n{{ $json.randomIdea.caption }}\nYour job is to refine and improve the provided Instagram ideas.\n\nYou are allowed to use web browsing whenever necessary to:\n- Verify factual accuracy\n- Improve technical correctness\n- Align with modern trends\n- Strengthen realism\n- Ensure professional standards\n\nDO NOT change the core idea.\nOnly improve clarity, engagement, realism, and structure.\n\nIMPROVEMENT RULES:\n\nFor title:\n- Make it sharper\n- More compelling\n- Clear and modern\n\nFor description:\n- Improve visual clarity\n- Make it more structured\n- Ensure logical composition\n- Remove vagueness\n\nFor caption:\n- Stronger hook\n- Better readability\n- Clear value\n- Subtle CTA\n- Keep professional tone\n- Not too long\n- Add 4 to 5 related hashtags\n\nNo exaggeration.\nNo fantasy unless originally requested.\nNo unnecessary hype.\n\nDo NOT include explanations.\nDo NOT include markdown.\n\nOUTPUT FORMAT (STRICT)\n\nReturn ONLY this JSON:\n\n{\n  \"ideas\": [\n    {\n      \"title\": \"string\",\n      \"description\": \"string\",\n      \"caption\": \"string\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        2144,
+        -112
+      ],
+      "id": "72e6c177-6946-45c8-aea0-102676da478b",
+      "name": "Message a model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "TVoUqJR7xSxwTGvN",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "=https://gen.pollinations.ai/image/{{ encodeURIComponent($json.prompt) }}?model=qwen-image&steps=80&enhance=true",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer sk_KTYUxziCPTKxiHjHSauP30pLnMQMlzel"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2720,
+        -112
+      ],
+      "id": "a849ad11-a3e1-4cef-abca-ea33ba046387",
+      "name": "HTTP Request4",
+      "alwaysOutputData": false,
+      "retryOnFail": false
+    },
+    {
+      "parameters": {
+        "jsCode": "const text = $json.content.parts[0].text;\n\nconst optimized = text\n  .replace(/\\*\\*/g,'')\n  .replace(/\\n/g,' ')\n  .replace(/[^a-zA-Z0-9 ,]/g,'')\n  .split(' ')\n  .slice(0,300)\n  .join(' ');\n\nreturn [{ prompt: optimized }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2496,
+        -112
+      ],
+      "id": "80221cd8-f1b9-47b7-8fd9-fdf974eb0e97",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        1232,
+        -16
+      ],
+      "id": "e40ef563-0e43-44cc-bcd4-75dc78f2d829",
+      "name": "When chat message received",
+      "webhookId": "69dd80c0-3970-4068-bbd2-ed2233e07355"
+    },
+    {
+      "parameters": {
+        "url": "https://graph.facebook.com/v19.0/17841480515929802/media?fields=id,caption,media_type,media_url,timestamp&access_token=EAAM7bEMeImkBRFrOWPruLQ8iiUfUrP5Qq6LRiAwMGjcHzxinptfZCSJDuDU8NZB7r0eQRRUpAeWO3AuNtV1ElMZAZC0n1ZCLiysRZAyOBcZB5Mb6waNRismvy0ps4HIiLJc7cyNgAjZCZBZCjJfaZBvBtbLIJu2yeD9WmJiKyhEuYEbUqlCZAA7lCvcFZCfDfamiB8ILFIuMCavhDZAU1mYTUUpEqOZCoIb47OWyEGhvyq09m4v8HwsnXJZAvyzAHS8PyUrghq5impZAtvsTYnQbHcoOiLgZDZD",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        1728,
+        -336
+      ],
+      "id": "4851af58-9701-4902-b1fa-0a2ce5bcf1fe",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return {\n  ...$json,\n  performance_score:\n    ($json.likes * 1) +\n    ($json.comments * 2) +\n    ($json.saves * 3)\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2624,
+        -336
+      ],
+      "id": "629320a7-3f11-4dc7-bc85-0d089cfc1250",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const sorted = items\n  .map(item => item.json)\n  .sort((a, b) => b.performance_score - a.performance_score);\n\nreturn sorted.map(post => ({ json: post }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2848,
+        -336
+      ],
+      "id": "0c6049df-9409-4657-9dab-fdf215950c1d",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.slice(0, 1);"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3072,
+        -336
+      ],
+      "id": "1fa02997-de62-4cf7-abd0-84404dc036c7",
+      "name": "Code in JavaScript4"
+    },
+    {
+      "parameters": {
+        "jsCode": "return [\n  {\n    json: {\n      top_captions: items.map(item => item.json.caption)\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3296,
+        -336
+      ],
+      "id": "a339131d-6b09-4971-bc97-b091d0382c16",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v19.0/{{$json.id}}/insights\n?metric=likes,comments,reach\n&access_token=EAAM7bEMeImkBRFrOWPruLQ8iiUfUrP5Qq6LRiAwMGjcHzxinptfZCSJDuDU8NZB7r0eQRRUpAeWO3AuNtV1ElMZAZC0n1ZCLiysRZAyOBcZB5Mb6waNRismvy0ps4HIiLJc7cyNgAjZCZBZCjJfaZBvBtbLIJu2yeD9WmJiKyhEuYEbUqlCZAA7lCvcFZCfDfamiB8ILFIuMCavhDZAU1mYTUUpEqOZCoIb47OWyEGhvyq09m4v8HwsnXJZAvyzAHS8PyUrghq5impZAtvsTYnQbHcoOiLgZDZD",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2176,
+        -336
+      ],
+      "id": "62028f3e-b74f-4c30-aabc-eec50360384b",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items[0].json.data.map(post => {\n  return { json: post };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1952,
+        -336
+      ],
+      "id": "085a0d82-070e-41ec-aa3b-bd1fbefc97d2",
+      "name": "Code in JavaScript6"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "let insights = {};\n\n$json.data.forEach(metric => {\n  if (metric.values?.length) {\n    insights[metric.name] = metric.values[0].value;\n  }\n});\n\n// Pull original media data from previous node\nconst original = $item(0).$node[\"Code in JavaScript6\"].json;\n\nreturn {\n  post_id: original.id,\n  caption: original.caption,\n  media_type: original.media_type,\n  impressions: insights.impressions || 0,\n  reach: insights.reach || 0,\n  likes: insights.likes || 0,\n  comments: insights.comments || 0,\n  saves: insights.saves || 0\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        -336
+      ],
+      "id": "4a3345cc-3268-47e7-a48c-178cfd03241d",
+      "name": "Code in JavaScript7"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        1488,
+        -336
+      ],
+      "id": "b07b9756-78a7-471c-b300-e9a5a2421fe4",
+      "name": "Schedule Trigger"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Upload a file": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Create a database page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Message a model2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request4": {
+      "main": [
+        [
+          {
+            "node": "Upload a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request2": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript6": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript7": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "dfc5ce6b-68ec-4293-85a4-9a0cb16ecc25",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "55ff99cd70f3b0a7968fc7274f79548867cbf96c71229b653e3fc5bf1721e9f6"
+  },
+  "id": "ArzdZFPKABt4L7G8",
+  "tags": []
+}

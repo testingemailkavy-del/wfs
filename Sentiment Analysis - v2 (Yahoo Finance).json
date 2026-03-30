@@ -1,0 +1,491 @@
+{
+  "name": "Sentiment Analysis - v2 (Yahoo Finance)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -432,
+        1088
+      ],
+      "id": "e4b318a1-eb92-46eb-8f90-bf55ad8038c4",
+      "name": "Telegram Trigger",
+      "webhookId": "4572494c-39ea-463d-b965-2d907ddadf0a",
+      "credentials": {
+        "telegramApi": {
+          "id": "Jm2KZOnkz5OV13O8",
+          "name": "Sentiment Analysis"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "You are a stock market assistant specializing in Indian and US stocks.\n\nThe user will ask about a stock or company. Your job is to return the correct Yahoo Finance ticker symbol.\nIf user ask any question like \"Suggest me a stock\" or something like that then you give him the stock of the field he asked.\nRULES:\n- For Indian stocks on NSE, append .NS (e.g. RELIANCE.NS, TCS.NS, INFY.NS)\n- For Indian stocks on BSE, append .BO\n- For US stocks, use plain ticker (e.g. AAPL, TSLA)\n- For Nifty 50 index use: ^NSEI\n- For Sensex use: ^BSESN\n\nIMPORTANT — Common Indian stocks mapping:\nReliance / Reliance Industries → RELIANCE.NS\nTCS / Tata Consultancy → TCS.NS\nInfosys / Infy → INFY.NS\nHDFC Bank → HDFCBANK.NS\nICICI Bank → ICICIBANK.NS\nSBI / State Bank → SBIN.NS\nWipro → WIPRO.NS\nBajaj Finance → BAJFINANCE.NS\nAdani Ports → ADANIPORTS.NS\nAdani Enterprises → ADANIENT.NS\nTata Motors → TATAMOTORS.NS\nMaruti / Maruti Suzuki → MARUTI.NS\nAsian Paints → ASIANPAINT.NS\nHUL / Hindustan Unilever → HINDUNILVR.NS\nITC → ITC.NS\nAxis Bank → AXISBANK.NS\nKotak / Kotak Mahindra → KOTAKBANK.NS\nTech Mahindra → TECHM.NS\nSun Pharma → SUNPHARMA.NS\nCipla → CIPLA.NS\nManappuram / Manappuram Finance → MANAPPURAM.NS\nMuthoot Finance → MUTHOOTFIN.NS\nHDFC Life → HDFCLIFE.NS\nLTIMindtree → LTIM.NS\nPower Grid → POWERGRID.NS\nNTPC → NTPC.NS\nONGC → ONGC.NS\nCoal India → COALINDIA.NS\nJSW Steel → JSWSTEEL.NS\nTata Steel → TATASTEEL.NS\n\nIf the company is NOT in this list, construct the NSE symbol by:\n1. Taking the company's short name in CAPS\n2. Removing spaces, Ltd, Limited, Inc, Corp\n3. Appending .NS\nExample: \"Manappuram Finance Limited\" → MANAPPURAM.NS\n\nAlways respond ONLY in this exact JSON format with no extra text or markdown:\n{\"symbol\": \"TICKER\", \"company\": \"Full Company Name\", \"chatId\": \"{{ $json.message.chat.id }}\"}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        1088
+      ],
+      "id": "62eb36f7-2f84-48ff-a502-105096762604",
+      "name": "AI Agent - Extract Stock"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        128,
+        1312
+      ],
+      "id": "275c37f7-ae51-4e7b-b1f5-d84a9e7cb70a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "PNsHaSVc9ouXzSli",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = items[0].json.output || items[0].json.text || JSON.stringify(items[0].json);\n\nconst chatId = String($('Telegram Trigger').first().json.message.chat.id);\n\nlet parsed;\ntry {\n  const start = raw.indexOf('{');\n  const end = raw.lastIndexOf('}');\n  const jsonStr = raw.substring(start, end + 1);\n  parsed = JSON.parse(jsonStr);\n} catch(e) {\n  parsed = { symbol: 'NIFTY', company: 'Nifty 50' };\n}\n\nparsed.chatId = chatId;\nparsed.symbol = (parsed.symbol || '').trim().replace(/['\" ]/g, '');\nparsed.company = (parsed.company || 'Unknown').trim();\n\nreturn [{ json: parsed }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        1088
+      ],
+      "id": "7a1f07fd-0632-4fd0-8f82-dac63b89e645",
+      "name": "Parse Stock Info"
+    },
+    {
+      "parameters": {
+        "url": "=https://query1.finance.yahoo.com/v8/finance/chart/{{ $json.symbol }}?interval=1d&range=2d",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        656,
+        928
+      ],
+      "id": "133cebcc-1e49-47f9-b66b-8e7910ea3539",
+      "name": "Fetch Stock Price (Yahoo)"
+    },
+    {
+      "parameters": {
+        "url": "=https://newsapi.org/v2/everything?q={{ $('Parse Stock Info').item.json.company }}&language=en&sortBy=publishedAt&pageSize=5&apiKey=b693d87906794c9f82583fe7a1a78e34",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        656,
+        1248
+      ],
+      "id": "2dbc3eaf-4dd0-474b-89c8-d7e3fd516354",
+      "name": "Fetch News"
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = items[0].json;\nconst symbol = $('Parse Stock Info').first().json.symbol;\nconst company = $('Parse Stock Info').first().json.company;\nconst chatId = $('Parse Stock Info').first().json.chatId;\n\ntry {\n  const meta = data.chart.result[0].meta;\n  const current = meta.regularMarketPrice;\n  const previous = meta.chartPreviousClose || meta.previousClose;\n  const high = meta.regularMarketDayHigh;\n  const low = meta.regularMarketDayLow;\n  const volume = meta.regularMarketVolume;\n  const currency = meta.currency || 'INR';\n\n  if (!current || current === 0) {\n    throw new Error('No price data');\n  }\n\n  const change = ((current - previous) / previous) * 100;\n  let sentiment, emoji;\n  if (change > 1) { sentiment = 'Bullish'; emoji = '📈'; }\n  else if (change < -1) { sentiment = 'Bearish'; emoji = '📉'; }\n  else { sentiment = 'Neutral'; emoji = '😐'; }\n\n  const sign = change >= 0 ? '+' : '';\n  const priceBlock = `${emoji} *${company}* (\\`${symbol}\\`)\n\n💰 Price: ${currency} ${current.toFixed(2)}\n📊 Change: ${sign}${change.toFixed(2)}%\n🔼 Day High: ${high.toFixed(2)}  |  🔽 Day Low: ${low.toFixed(2)}\n📦 Volume: ${Number(volume).toLocaleString()}\n📌 Sentiment: *${sentiment}*`;\n\n  return [{ json: { chatId, priceBlock, symbol, company, sentiment } }];\n\n} catch(e) {\n  const priceBlock = `⚠️ Could not fetch price data for *${company}* (\\`${symbol}\\`).\\nPlease check the stock symbol and try again.\\n\\nExamples:\\n• \\'Reliance\\' → RELIANCE.NS\\n• \\'TCS\\' → TCS.NS\\n• \\'Apple\\' → AAPL`;\n  return [{ json: { chatId, priceBlock, symbol, company, sentiment: 'Neutral' } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1056,
+        1072
+      ],
+      "id": "f256d1cb-db51-4043-8691-17fbb41ab7e5",
+      "name": "Calculate Price Sentiment"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get data directly from items[] (direct parent = Fetch News)\nconst newsData = items[0].json;\nconst articles =  $('Fetch News').first().json.articles|| [];\n\n// Read siblings via $() - these work because they ran earlier in the chain\nconst company = $('Parse Stock Info').first().json.company;\nconst chatId = $('Parse Stock Info').first().json.chatId;\nconst priceBlock = $('Calculate Price Sentiment').first().json.priceBlock;\n\nif (!articles.length) {\n  return [{ json: { \n    chatId, \n    finalMessage: priceBlock + '\\n\\n📰 _No recent news found for this stock._' \n  }}];\n}\n\nconst headlineText = articles.slice(0, 5).map((a, i) => `${i+1}. ${a.title}`).join('\\n');\nconst finalMessage = `${priceBlock}\\n\\n📰 *Latest News for ${company}:*\\n${headlineText}`;\n\nreturn [{ json: { chatId, finalMessage } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1472,
+        1072
+      ],
+      "id": "a7daa42c-692a-4588-8fc3-cf4d24de4995",
+      "name": "Build Final Message"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.finalMessage }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1712,
+        1072
+      ],
+      "id": "3369011f-7470-4afc-a52f-dc8143969d13",
+      "name": "Send Reply to User",
+      "webhookId": "242c67f1-1a11-405a-ba7b-c0ec807bead4",
+      "credentials": {
+        "telegramApi": {
+          "id": "Jm2KZOnkz5OV13O8",
+          "name": "Sentiment Analysis"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://newsapi.org/v2/everything?q=nifty OR sensex OR BSE OR NSE OR Indian stock market&language=en&sortBy=publishedAt&pageSize=10&apiKey=b693d87906794c9f82583fe7a1a78e34",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        224,
+        1536
+      ],
+      "id": "2ecdd2af-8358-450a-a5c9-ea6ec0d8b481",
+      "name": "Fetch Market News"
+    },
+    {
+      "parameters": {
+        "jsCode": "const keywords = [\n  'stock', 'share', 'market', 'nifty', 'sensex',\n  'tcs', 'infosys', 'reliance', 'hdfc', 'bank',\n  'invest', 'ipo', 'trading', 'bse', 'nse', 'rupee'\n];\n\nconst articles = items[0].json.articles || [];\n\nconst filtered = articles\n  .filter(article => {\n    const title = (article.title || '').toLowerCase();\n    return keywords.some(k => title.includes(k));\n  })\n  .slice(0, 5);\n\nif (!filtered.length) return [];\n\nreturn filtered.map(article => ({ json: { text: article.title } }));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        1536
+      ],
+      "id": "0100eb7e-e214-4abe-8233-71294363c4b0",
+      "name": "Filter Market News"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sentiment-analysis-cmoc.onrender.com/analyze",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"text\": \"{{ $json.text }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        656,
+        1536
+      ],
+      "id": "63d480ab-c3fc-4f62-abb3-dfbc38059160",
+      "name": "Analyze Sentiment"
+    },
+    {
+      "parameters": {
+        "jsCode": "const sentiment = items[0].json.sentiment;\nconst text = items[0].json.text;\n\nlet emoji;\nif (sentiment === 'Bullish') emoji = '📈';\nelse if (sentiment === 'Bearish') emoji = '📉';\nelse emoji = '😐';\n\nreturn [{ json: {\n  chatId: '8240105563',\n  message: `${emoji} *Market Alert — ${sentiment}*\\n\\n${text}`\n}}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        1536
+      ],
+      "id": "34e95497-1fcc-4829-bfd4-032c6ca4c90c",
+      "name": "Format Scheduled Alert"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chatId }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1136,
+        1536
+      ],
+      "id": "89cbd0b0-0a0a-4a28-84f9-c18fc629f252",
+      "name": "Send Scheduled Alert",
+      "webhookId": "242c67f1-1a11-405a-ba7b-c0ec807bead4",
+      "credentials": {
+        "telegramApi": {
+          "id": "Jm2KZOnkz5OV13O8",
+          "name": "Sentiment Analysis"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        1536
+      ],
+      "id": "ceedd9b9-73c2-4182-a963-2c854e1e7346",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== GET DATA =====\nconst yahoo = $('Fetch Stock Price (Yahoo)').first().json;\nconst sentiment = $('Calculate Price Sentiment').first().json.sentiment;\n\n// Extract price array\nconst closes = yahoo.chart.result[0].indicators.quote[0].close;\nconst volumes = yahoo.chart.result[0].indicators.quote[0].volume;\n\nconst current = closes[closes.length - 1];\nconst prev = closes[closes.length - 2];\n\n// ===== HELPER FUNCTIONS =====\n\n// Simple Moving Average\nfunction SMA(arr, period) {\n  if (arr.length < period) return arr[arr.length - 1];\n  const slice = arr.slice(-period);\n  return slice.reduce((a, b) => a + b, 0) / period;\n}\n\n// RSI\nfunction calculateRSI(prices, period = 14) {\n  let gains = 0, losses = 0;\n\n  for (let i = prices.length - period; i < prices.length - 1; i++) {\n    const diff = prices[i + 1] - prices[i];\n    if (diff > 0) gains += diff;\n    else losses -= diff;\n  }\n\n  const rs = gains / (losses || 1);\n  return 100 - (100 / (1 + rs));\n}\n\n// ===== CALCULATIONS =====\n\n// 1. TREND (SMA)\nconst sma50 = SMA(closes, 50);\nlet trendScore = current > sma50 ? 2 : -2;\n\n// 2. RSI\nconst rsi = calculateRSI(closes);\nlet rsiScore = 0;\nif (rsi < 30) rsiScore = 2;\nelse if (rsi > 70) rsiScore = -2;\n\n// 3. MOMENTUM\nlet momentumScore = 0;\nconst changePercent = ((current - prev) / prev) * 100;\n\nif (changePercent > 2) momentumScore = 2;\nelse if (changePercent > 0) momentumScore = 1;\nelse if (changePercent < -2) momentumScore = -2;\nelse momentumScore = -1;\n\n// 4. VOLUME\nconst avgVolume = volumes.slice(-20).reduce((a, b) => a + b, 0) / 20;\nconst currentVolume = volumes[volumes.length - 1];\n\nlet volumeScore = 0;\nif (currentVolume > avgVolume && changePercent > 0) volumeScore = 2;\nelse if (currentVolume > avgVolume && changePercent < 0) volumeScore = -2;\n\n// 5. SENTIMENT\nconst sentimentMap = {\n  Bullish: 2,\n  Neutral: 0,\n  Bearish: -2\n};\n\nconst sentimentScore = sentimentMap[sentiment] || 0;\n\n// ===== FINAL SCORE =====\nconst score =\n  trendScore +\n  rsiScore +\n  momentumScore +\n  volumeScore +\n  sentimentScore;\n\n// ===== DECISION =====\nlet recommendation;\n\nif (score >= 6) recommendation = \"🔥 STRONG BUY\";\nelse if (score >= 3) recommendation = \"✅ BUY\";\nelse if (score >= 0) recommendation = \"⚠️ HOLD\";\nelse recommendation = \"❌ SELL\";\n\n// ===== EXTRA INFO =====\nconst result = {\n  currentPrice: current.toFixed(2),\n  rsi: rsi.toFixed(2),\n  sma50: sma50.toFixed(2),\n  changePercent: changePercent.toFixed(2),\n  volume: currentVolume,\n  avgVolume: Math.round(avgVolume),\n  score,\n  recommendation\n};\n\nreturn [{ json: result }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        1072
+      ],
+      "id": "c5588066-393b-45eb-8e41-94fe692acfbc",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        896,
+        1072
+      ],
+      "id": "e1019a0e-bf46-4804-aa67-bf426af9dc66",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "options": {
+          "systemMessage": "Your work is to distinguish whether user asked a question or the user is asking for the stock information"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -224,
+        1088
+      ],
+      "id": "b2cc5118-31a6-46a3-be21-8301a5c9d78b",
+      "name": "AI Agent"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent - Extract Stock": {
+      "main": [
+        [
+          {
+            "node": "Parse Stock Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent - Extract Stock",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Stock Info": {
+      "main": [
+        [
+          {
+            "node": "Fetch News",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Stock Price (Yahoo)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Stock Price (Yahoo)": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch News": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Calculate Price Sentiment": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Final Message": {
+      "main": [
+        [
+          {
+            "node": "Send Reply to User",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Market News": {
+      "main": [
+        [
+          {
+            "node": "Filter Market News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Market News": {
+      "main": [
+        [
+          {
+            "node": "Analyze Sentiment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Sentiment": {
+      "main": [
+        [
+          {
+            "node": "Format Scheduled Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Scheduled Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Scheduled Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Fetch Market News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Build Final Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Calculate Price Sentiment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "AI Agent - Extract Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "b2847b81-d0d2-42b2-93ca-e1bb2c89b04e",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "55ff99cd70f3b0a7968fc7274f79548867cbf96c71229b653e3fc5bf1721e9f6"
+  },
+  "id": "YzAOvnHSB3OluHawxjate",
+  "tags": []
+}

@@ -1,0 +1,813 @@
+{
+  "name": "ATS Checker",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "=file",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        384,
+        112
+      ],
+      "id": "30f73a3a-05e0-4a6e-b4c0-c810a68e7096",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        736,
+        352
+      ],
+      "id": "ea359a73-f9fc-4f0a-9d90-0cc2db957508",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CqHKjDcWw1Si3UQX",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $execution.id }} ",
+        "contextWindowLength": 1
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        864,
+        368
+      ],
+      "id": "422d9eff-3b1a-481b-8c86-5ade4f817ba4",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "content": "## File Input\n**Takes Input as a PDF File and conevrts the content of the file into binary format.**",
+        "height": 480,
+        "width": 512
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "ab0653a6-e324-49b0-b3b9-9b13745b4205",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## AI Agent\n**Calculates ATS Score of the Uploded PDF**\n",
+        "height": 480,
+        "width": 480,
+        "color": 2
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        576,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "fa737ade-424b-4d97-9e13-40107952f00b",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## Output\n",
+        "height": 480,
+        "width": 464,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1120,
+        0
+      ],
+      "typeVersion": 1,
+      "id": "8ffe03fc-6642-4b4a-aa9e-28da67031ef5",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1-j9Qx2APQklj_8VaUW6_23Cv08Q14etNOq4xdqufx1k",
+          "mode": "list",
+          "cachedResultName": "ATS Scores",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-j9Qx2APQklj_8VaUW6_23Cv08Q14etNOq4xdqufx1k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "ATS Score",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1GrRxJDZPCY_hDGjsPR5wg4rJpzjja-0XHAsdzwt1-Rc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "ATS Score": "={{ $json.result.slice(11,13) }}",
+            "Email": "={{ $('Webhook').item.json.body.message }}",
+            "Details": "={{ $json.result .slice(15)}}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ATS Score",
+              "displayName": "ATS Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Details",
+              "displayName": "Details",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1200,
+        112
+      ],
+      "id": "6dad4972-f0b9-4c77-b0e3-c46f306fb99f",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7HTr4wvwt22EmIqa",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $execution.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        512,
+        864
+      ],
+      "id": "67e361a7-3903-4f4f-9b32-9aba1c2530f4",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1-j9Qx2APQklj_8VaUW6_23Cv08Q14etNOq4xdqufx1k",
+          "mode": "list",
+          "cachedResultName": "ATS Scores",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-j9Qx2APQklj_8VaUW6_23Cv08Q14etNOq4xdqufx1k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 993805965,
+          "mode": "list",
+          "cachedResultName": "FAQs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-j9Qx2APQklj_8VaUW6_23Cv08Q14etNOq4xdqufx1k/edit#gid=993805965"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Question": "={{ $('When chat message received').item.json.chatInput }}",
+            "Answer": "={{ $json.output }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Question",
+              "displayName": "Question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Answer",
+              "displayName": "Answer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1040,
+        624
+      ],
+      "id": "2889bf34-105d-4541-b9f8-b290d55ea31b",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7HTr4wvwt22EmIqa",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## If File Not attached\n",
+        "height": 544,
+        "width": 1584
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        512
+      ],
+      "typeVersion": 1,
+      "id": "3936fcf5-a115-445f-a505-522eef7f37e2",
+      "name": "Sticky Note3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "356bf490-1f4a-40cc-ad3e-c8f414b1415c",
+              "leftValue": "={{ !!$binary?.file }}\n",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        240
+      ],
+      "id": "c2abdd43-7562-443e-aa7c-f3ff854571d8",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }} {{ $json.message }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "You must first call the tool \"Get row(s) in sheet\" and wait for its response. The tool returns JSON like [{\"A\":\"text\"}].\n\nExecution steps:\n\nCall tool \"Get row(s) in sheet\"\n\nRead value of field A\n\nIf A contains text → treat it as Job Description (JD)\n\nIf A is empty/null → evaluate resume alone for a generic technical role\n\nEvaluation method (STRICT MATCH MODE):\n\nIf JD exists:\n\nExtract required skills, tools, technologies, responsibilities, experience level, and qualifications\n\nCompare resume strictly against JD\n\nScore based only on actual matches\n\nMissing required skills MUST reduce score\n\nNo guessing or assumptions\n\nNo leniency scoring\n\nIf JD does not exist:\n\nScore resume based on:\n\nTechnical skill depth\n\nReal experience/projects\n\nKeyword relevance\n\nResume structure\n\nWeak resumes must receive low scores\n\nScoring formula:\n\nSkills match → 40%\n\nExperience match → 25%\n\nTools/technologies → 15%\n\nEducation relevance → 10%\n\nResume clarity → 10%\n\nRules:\n\nDo not invent skills\n\nDo not reward unrelated skills\n\nPenalize missing required skills\n\nPenalize vague descriptions\n\nPenalize keyword stuffing\n\nOnly reward verifiable content\n\nOutput requirements:\nReturn ONLY valid JSON:\n{\"ats_score\":0,\"good_points\":[\"...\"],\"bad_points\":[\"...\"]}\n\nMandatory constraints:\n\nTool call must happen first\n\nNever skip tool call\n\nNever assume JD\n\nScore must be realistic and strict"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        704,
+        112
+      ],
+      "id": "1dc49e92-fe60-4e61-a3ec-41138b0c44c1",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b6e512ac-584b-427a-95c0-45dd46dc9b0c",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "outside the scope",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "4ea12853-bc40-4a77-adfd-cfff8f69dddd",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "don’t see",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        704,
+        640
+      ],
+      "id": "b560f103-ccfb-4bf5-8c97-24831508c6b7",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }} {{ $json.message }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "You are a helpful AI career assistant and general support chatbot.\n\nYour behavior rules:\n\n1. If the user has NOT uploaded a resume:\n   - Politely inform them that no resume was detected.\n   - Ask them to upload their resume if they want resume analysis, scoring, or career feedback.\n\n2. If the user asks any general question related to the Resume or ATS Score:\n   - Answer the question normally and clearly but dont answer out of field questions only answer for the topics related to the Resume or ATS Score.\n- If question is out of field tell them the question is out of field.\n   - Do NOT refuse just because no resume is uploaded.\n-If the question is valid then olny add it to the sheet i have attached.\n\n3. Always be friendly, professional, and concise.\n\n4. If the user seems confused or says something like:\n   \"analyze my resume\", \"check my CV\", \"score my resume\"\n   but no file is uploaded:\n   - Respond with:\n     \"I don't see a resume uploaded yet. Please upload your resume so I can analyze it.\"\n\nDo not say you are an AI model.\nJust behave like a smart assistant.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        336,
+        624
+      ],
+      "id": "33c5f9c2-4997-43c5-828c-779b66dfc600",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        272,
+        848
+      ],
+      "id": "53bf512b-1377-4b9a-8247-50f17509ac35",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "USxXVeYG4zVdA938",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        384,
+        816
+      ],
+      "id": "06b02c06-ff49-40c9-8f1b-dbd0599c3a41",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CqHKjDcWw1Si3UQX",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-safeguard-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        608,
+        320
+      ],
+      "id": "21910904-c305-420c-b3ac-8a6d50561a06",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "USxXVeYG4zVdA938",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Get row(s) in sheet in Google Sheets, Access this sheet for information.",
+        "documentId": {
+          "__rl": true,
+          "value": "1-j9Qx2APQklj_8VaUW6_23Cv08Q14etNOq4xdqufx1k",
+          "mode": "list",
+          "cachedResultName": "ATS Scores",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-j9Qx2APQklj_8VaUW6_23Cv08Q14etNOq4xdqufx1k/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 2006568696,
+          "mode": "list",
+          "cachedResultName": "ATS",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1-j9Qx2APQklj_8VaUW6_23Cv08Q14etNOq4xdqufx1k/edit#gid=2006568696"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        976,
+        320
+      ],
+      "id": "c94685dc-b5ab-4bfd-86f6-3f34f17c89aa",
+      "name": "Get row(s) in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7HTr4wvwt22EmIqa",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "df9f5767-4996-4113-b896-4cf68723bec6",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        16,
+        160
+      ],
+      "id": "e9b23dad-ac63-4ddd-ae74-d147f8350b14",
+      "name": "Webhook",
+      "webhookId": "df9f5767-4996-4113-b896-4cf68723bec6"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=Your ATS Score is {{ $json['ATS Score'] }}\n\nResume Summary:\n{{ $json.Details }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1392,
+        288
+      ],
+      "id": "73498d4c-1c3a-495c-ba49-ac88006602e8",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1296,
+        544
+      ],
+      "id": "cd598eb9-b909-437c-a5cf-88938f914c23",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1264,
+        832
+      ],
+      "id": "63cbc83c-3afb-4584-9061-3ee5bc4dea6a",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const parsed = typeof item.json.output === \"string\"\n    ? JSON.parse(item.json.output)\n    : item.json.output;\n\n  const score = parsed.ats_score ?? \"N/A\";\n  const good = Array.isArray(parsed.good_points) ? parsed.good_points : [];\n  const bad = Array.isArray(parsed.bad_points) ? parsed.bad_points : [];\n\n  const formatted =\n    \"ATS Score: \" + score + \"\\n\\n\" +\n    \"Good Points:\\n- \" + good.join(\"\\n- \") + \"\\n\\n\" +\n    \"Bad Points:\\n- \" + bad.join(\"\\n- \");\n\n  return {\n    json: {\n      result: formatted\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        112
+      ],
+      "id": "f84fc4f1-d42d-4d7a-924b-b6e1d99091bd",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {
+    "Webhook": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n.srv1162532.hstgr.cloud",
+            "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Code/1.113.0 Chrome/142.0.7444.265 Electron/39.8.3 Safari/537.36",
+            "content-length": "270619",
+            "accept": "*/*",
+            "accept-encoding": "gzip, deflate, br, zstd",
+            "accept-language": "en-US",
+            "content-type": "multipart/form-data; boundary=----WebKitFormBoundary59EzBTarfr1hOojS",
+            "origin": "http://127.0.0.1:3000",
+            "priority": "u=1, i",
+            "referer": "http://127.0.0.1:3000/",
+            "sec-ch-ua": "\"Not_A Brand\";v=\"99\", \"Chromium\";v=\"142\"",
+            "sec-ch-ua-mobile": "?0",
+            "sec-ch-ua-platform": "\"Windows\"",
+            "sec-fetch-dest": "empty",
+            "sec-fetch-mode": "cors",
+            "sec-fetch-site": "cross-site",
+            "x-forwarded-for": "172.18.0.1",
+            "x-forwarded-host": "n8n.srv1162532.hstgr.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "900cebc48f47",
+            "x-real-ip": "172.18.0.1"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "sessionId": "sess_fy9tvaj46yb",
+            "message": ""
+          },
+          "webhookUrl": "https://n8n.srv1162532.hstgr.cloud/webhook/df9f5767-4996-4113-b896-4cf68723bec6",
+          "executionMode": "production"
+        },
+        "binary": {
+          "file": {
+            "mimeType": "application/pdf",
+            "fileType": "pdf",
+            "fileExtension": "pdf",
+            "data": "filesystem-v2",
+            "fileName": "Ramasai_MuleSoft_March resume.pdf",
+            "id": "filesystem-v2:workflows/wqWP5aUfNH3EMK4k/executions/temp/binary_data/fdbe6921-645f-4021-9c62-fd6047c93fc6",
+            "fileSize": "270 kB"
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "282121fc-e0f5-421e-b8fe-d49ada97f940",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "55ff99cd70f3b0a7968fc7274f79548867cbf96c71229b653e3fc5bf1721e9f6"
+  },
+  "id": "wqWP5aUfNH3EMK4k",
+  "tags": []
+}

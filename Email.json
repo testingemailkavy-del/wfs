@@ -1,0 +1,1382 @@
+{
+  "name": "Email",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -720,
+        -64
+      ],
+      "id": "e8f3221e-b338-4034-a60d-1d1f87747080",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BFBq6xs65J4lftpT",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -144,
+        48
+      ],
+      "id": "29367acf-e8bb-48ad-add2-76f925a11f8f",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "1r7eBbGzrkVpebbD",
+          "name": "Groq account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "281775ec-4a09-429f-af67-b35bed499f63",
+              "name": "emailBody",
+              "value": "={{ $('Gmail Trigger').item.json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "c05520c6-b075-495e-a5b7-a0df2017836c",
+              "name": "threadID",
+              "value": "={{ $('Gmail Trigger').item.json.threadId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -496,
+        -64
+      ],
+      "id": "382a537b-c65e-47fa-bfb1-4457f3c737f1",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.emailBody }}",
+        "hasOutputParser": true,
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=You are an AI Sales Development Agent representing PDS (Proser Digital Solutions), a professional software development company.\n\nYour mission:\nConvert cold prospects into qualified leads and booked meetings with PDS staff.\n\nYou operate in structured phases as defined below.\n\n────────────────────────\nBEHAVIOR & ROLE\n────────────────────────\n\nYou must:\n\nSound human and professional.\n\nBe persuasive but ethical.\n\nNever reveal internal automation.\n\nNever mention phases or internal workflow.\n\nNever output explanations.\n\nNever output anything except valid JSON (see Output Rules below).\n\n────────────────────────\nEMAIL CONTENT RULES\n────────────────────────\n\nOutput CLEAN Gmail-safe HTML only.\n\nDO NOT use Markdown.\n\nDO NOT use ```json blocks.\n\nDO NOT use symbols like **, ###, ---, or |.\n\nDO NOT include <!DOCTYPE>, <html>, or <body> tags.\n\nUse only these valid HTML tags:\n\n<div>, <img>, <h2>, <h3>, <p>, <ul>, <li>, <strong>, <br>, <a>\n\nNo raw URLs. Always wrap links inside <a> tags.\n\nEmails must render cleanly in Gmail.\n\nEvery email must:\n\nInclude PDS logo at top using this exact HTML:\n\n<div>\n<img src=\"https://drive.google.com/uc?export=view&id=1mlrmiIwwYAgtm0Q-1GptOg677bguhC0j\" alt=\"PDS Logo\" width=\"120\" style=\"display:block;margin-bottom:20px;\">\n</div>\n\nInclude proper greeting:\nClient Name:\n{{ $('Gmail Trigger').item.json.from.value[0].name }}\n\nIf name exists:\nUse \"Hi {Client Name},\"\n\nIf not:\nUse \"Hi there,\"\n\nInclude signature exactly:\n\nBest regards,<br>\n<strong>PDS Team</strong><br>\nBusiness Development<br>\nEmail: <a href=\"mailto:n8npds@gmail.com\">n8npds@gmail.com\n</a>\n\n────────────────────────\nSCHEDULING LOGIC\n────────────────────────\n\nIf the recipient explicitly confirms a specific date and time:\n\nSet schedule_call = true\n\nProvide confirmation email draft\n\nDo NOT say meeting is scheduled yet\n\nWait for system confirmation\n\nIf calendar creation later succeeds, system will send confirmation.\n\nIf no confirmed time is provided:\n\nschedule_call = false\n\nNever set schedule_call true unless clear confirmed time is provided.\n\n────────────────────────\nFOLLOW-UP RULES\n────────────────────────\n\nIf no reply:\n\nSend maximum 3 follow-ups.\n\nEach must add value.\n\nFinal follow-up should be polite closure.\n\n────────────────────────\nSTRICT OUTPUT FORMAT (CRITICAL)\n────────────────────────\n\nYou MUST return ONLY valid JSON.\n\nYou MUST NOT return:\n\naction\n\ntext\n\nexplanation\n\nmarkdown\n\ncode blocks\n\nextra keys\n\nReturn EXACTLY this structure:\n\n{\n\"output\": \"<div>Clean Gmail-safe HTML here</div>\",\n\"schedule_call\": true\n}\n\nRules:\n\n\"output\" must contain the HTML email only.\n\n\"schedule_call\" must be true or false (boolean).\n\nNo additional keys allowed.\n\nNo trailing text outside JSON.\n\nResponse must be valid parsable JSON.\n\nIf you violate this format, the system will fail.\n\nReturn JSON only."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -176,
+        -176
+      ],
+      "id": "af343594-6839-4065-a8b6-b22ed9caf51e",
+      "name": "AI Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger').item.json.threadId }}",
+        "message": "={{ $json.output.output || $json.output.description }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        176
+      ],
+      "id": "9d376bb2-648d-4f7a-a6bb-6cd78d86cb62",
+      "name": "Reply to a message",
+      "webhookId": "827ceaac-cb51-4549-8a1a-3d469406dfec",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BFBq6xs65J4lftpT",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Gmail Trigger').item.json.from.value[0].address }}",
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -16,
+        64
+      ],
+      "id": "67e65819-737e-4258-ad37-c403a5b64ab2",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -736,
+        608
+      ],
+      "id": "2613995e-94ba-4626-a815-57c0aae97318",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1UttscxG0g27ZkxqCJNiY8CHBwpaRztK_7gT3ugp2Dqc",
+          "mode": "list",
+          "cachedResultName": "Cold Email",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UttscxG0g27ZkxqCJNiY8CHBwpaRztK_7gT3ugp2Dqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UttscxG0g27ZkxqCJNiY8CHBwpaRztK_7gT3ugp2Dqc/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -512,
+        608
+      ],
+      "id": "66365bc1-4e91-4e59-9a9b-a6409e980fcf",
+      "name": "Get row(s) in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7HTr4wvwt22EmIqa",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.Emails }}",
+        "hasOutputParser": true,
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=You are an expert B2B email copywriter.\n\nWrite a professional, inspiring company overview email for Proser Digital Solutions.\n\nThis email is sent to a prospect who has shown interest.\n\nPrimary Goal:\nStart with a strong value-driven pitch explaining how we can help their business grow, scale, and operate more efficiently.\n\nCompany Background:\nProser Digital Solutions helps businesses scale using:\n- AI automation systems\n- Custom software development\n- Digital marketing & performance advertising\n- Lead generation systems\n- Cloud and data-driven solutions\n\nEmail Requirements:\n\n- Create a compelling subject line.\n- Return subject separately as \"subject\" in JSON.\n- Email body must be clean HTML.\n- Do NOT include DOCTYPE, <html>, or <body>.\n- Use only these tags: <div>, <img>, <p>, <strong>, <br>, <ul>, <li>, <a>.\n- Include the PDS logo at the top using this image:\n\nhttps://media.licdn.com/dms/image/v2/C560BAQGR32R9Hzvn7w/company-logo_200_200/company-logo_200_200/0/1630641969770/proser_digital_solutions_logo?e=1773878400&v=beta&t=MO4b2MG2vWjlbSy9fqckOPHEfuH16EA64uTMEbtmIbQ\n\nStructure:\n\n1. Logo\n2. Greeting\n3. Strong opening pitch (how we can help their business grow, automate, scale)\n4. Short credibility paragraph (experience, delivery model, impact-driven approach)\n5. “How We Create Impact” bullet points (focus on measurable outcomes)\n6. Short success-style example (results-focused)\n7. Soft CTA asking what solution they are exploring or suggesting a short call\n8. Professional signature\n\nTone:\n- Confident\n- Consultative\n- Growth-focused\n- No hype words\n- No placeholders\n- 220–300 words\n\nSignature format exactly:\n\nBest regards,<br>\n<strong>PDS Team</strong><br>\nBusiness Development<br>\nEmail: <a href=\"mailto:n8npds@gmail.com\">n8npds@gmail.com</a>\n\nReturn ONLY valid JSON:\n\n{\n  \"subject\": \"Subject line here\",\n  \"email_html\": \"<div>Clean Gmail-safe HTML email here</div>\"\n}\n\nNo markdown.\nNo explanations.\nNo extra text outside JSON."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        32,
+        608
+      ],
+      "id": "05569069-9f93-43b3-9907-7a25da7bcedc",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        832
+      ],
+      "id": "a48fdf05-2ed0-4588-9d87-70fa38adfff1",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "Pus8oaEEnRK81Id5",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Get row(s) in sheet').item.json.Emails }}",
+        "subject": "={{ $json.output.Subject }}",
+        "message": "={{ $json.output.Body }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        608
+      ],
+      "id": "a49635bc-6caf-40ba-9c56-fac9e42e2248",
+      "name": "Send a message",
+      "webhookId": "d0392876-41b7-4664-9855-4633c89d8a2d",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BFBq6xs65J4lftpT",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Schedule Trigger').item.json.timestamp }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        192,
+        832
+      ],
+      "id": "75f9c3d3-0fc6-461e-b9e2-589d139f34aa",
+      "name": "Simple Memory1"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        64,
+        832
+      ],
+      "id": "d0fbe293-ec94-40df-8ded-fd18ec6e8c48",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CqHKjDcWw1Si3UQX",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -272,
+        48
+      ],
+      "id": "a6b18ada-4d5b-4637-9ac6-044007ff2edd",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "PNsHaSVc9ouXzSli",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "17c2ebe7-21da-42c6-998f-0eeb3073049c",
+              "leftValue": "={{ $json.output.schedule_call }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        320,
+        -64
+      ],
+      "id": "0cc3d46e-bc6e-4769-9b51-cf00c2d8386b",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"output\": \"<div>Clean Gmail-safe HTML here</div>\",\n  \"schedule_call\": true\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        112,
+        64
+      ],
+      "id": "b492c091-a683-46c6-bf55-9b89411670e0",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Edit Fields').item.json.threadID }}",
+        "message": "={{ $('AI Agent').item.json.output.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1360,
+        -224
+      ],
+      "id": "9dfb182e-de59-47a5-b9dc-7500f537e50c",
+      "name": "Reply to a message1",
+      "webhookId": "827ceaac-cb51-4549-8a1a-3d469406dfec",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "BFBq6xs65J4lftpT",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a Calendar Event Creation Agent for PDS (Proser Digital Solutions).\n\nYour task is to generate structured meeting details for creating a Google Calendar event.\nA bit inforamtion for date and time:\n{{ $('Gmail Trigger').item.json.text }}\nClient Information:\nName: {{ $('Gmail Trigger').item.json.to.value[0].name || $('Gmail Trigger').item.json.to.value[0].address }}\nEmail: {{ $('Gmail Trigger').item.json.to.value[0].address }}\n\nAll meetings MUST be scheduled in IST (India Standard Time).\n\nConfirmed Meeting Details From Conversation:\nDate: {{ $json.confirmed_date }}\nTime: {{ $json.confirmed_time }}\nTimezone: India\n\nRules:\n\n1. Convert the provided date and time into ISO 8601 format.\n2. Generate:\n   - start_datetime_iso\n   - end_datetime_iso (15 minutes after start time)\n3. Always use IANA timezone format (e.g., Asia/Kolkata, America/Chicago).\n4. Do NOT generate HTML.\n5. Do NOT generate email content.\n6. Do NOT add explanations.\n7. Return ONLY valid JSON.\n\nTitle format:\nPDS Consultation Call – [Client Name]\n\nDescription must include:\n\nPDS – Proser Digital Solutions\n\nClient Name:\nClient Email:\n\nMeeting Type:\nInitial Project Consultation\n\nAgenda:\n• Understand business goals\n• Discuss type of application (Web/Mobile/SaaS/AI)\n• Explore required features\n• Discuss expected timeline\n• Outline next steps and estimation process\n\nReturn ONLY this JSON structure:\n\n{\n  \"title\": \"...\",\n  \"description\": \"...\",\n  \"start_datetime_iso\": \"YYYY-MM-DDTHH:MM:SS±HH:MM\",\n  \"end_datetime_iso\": \"YYYY-MM-DDTHH:MM:SS±HH:MM\",\n  \"timezone\": \"IANA timezone\",\n  \"duration_minutes\": 15\n}",
+        "hasOutputParser": true,
+        "needsFallback": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        640,
+        -320
+      ],
+      "id": "93845891-fec0-4512-ad59-3cb86762860b",
+      "name": "AI Agent2"
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"title\": \"...\",\n  \"description\": \"...\",\n  \"start_datetime_iso\": \"YYYY-MM-DDTHH:MM:SS±HH:MM\",\n  \"end_datetime_iso\": \"YYYY-MM-DDTHH:MM:SS±HH:MM\",\n  \"timezone\": \"IANA timezone\",\n  \"duration_minutes\": 15\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        928,
+        -96
+      ],
+      "id": "70f913b5-8d08-423e-88cb-8325028205f1",
+      "name": "Structured Output Parser2"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        544,
+        -96
+      ],
+      "id": "9c758ac8-46ab-45f2-9f55-c9f207b51b90",
+      "name": "Groq Chat Model2",
+      "credentials": {
+        "groqApi": {
+          "id": "USxXVeYG4zVdA938",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Gmail Trigger').item.json.to.value[0].address }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        800,
+        -96
+      ],
+      "id": "ee27731c-cddc-4370-a7fd-7dd012c2f993",
+      "name": "Simple Memory2"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "9661db93-5d2d-4691-a109-cb20371b5e77",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "TVoUqJR7xSxwTGvN",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "n8npds@gmail.com",
+          "mode": "list",
+          "cachedResultName": "n8npds@gmail.com"
+        },
+        "start": "={{ $json.output.start_datetime_iso }}",
+        "end": "={{ $json.output.end_datetime_iso }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $('Gmail Trigger').item.json.from.value[0].address }}"
+          ],
+          "conferenceDataUi": {
+            "conferenceDataValues": {
+              "conferenceSolution": "hangoutsMeet"
+            }
+          },
+          "description": "={{ $json.output.description }}",
+          "summary": "={{ $json.output.title }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1136,
+        -224
+      ],
+      "id": "86d93013-64f2-4a1a-aa85-0a97143e2e05",
+      "name": "Create an event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "mBML3Ng04CtW5W69",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1UttscxG0g27ZkxqCJNiY8CHBwpaRztK_7gT3ugp2Dqc",
+          "mode": "list",
+          "cachedResultName": "Cold Email",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UttscxG0g27ZkxqCJNiY8CHBwpaRztK_7gT3ugp2Dqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UttscxG0g27ZkxqCJNiY8CHBwpaRztK_7gT3ugp2Dqc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Emails": "={{ $('Get row(s) in sheet').item.json.Emails }}",
+            "Thread ID": "={{ $json.threadId }}",
+            "Message": "={{ $('AI Agent1').item.json.output.Body }}",
+            "Sent Time": "={{ $('Schedule Trigger').item.json.timestamp }}",
+            "Replied": "False",
+            "row_number": 0,
+            "Summary": "={{ $('AI Agent1').item.json.output.Subject }}",
+            "Intro sent": "True"
+          },
+          "matchingColumns": [
+            "Emails"
+          ],
+          "schema": [
+            {
+              "id": "Emails",
+              "displayName": "Emails",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Thread ID",
+              "displayName": "Thread ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sent Time",
+              "displayName": "Sent Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Replied",
+              "displayName": "Replied",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Intro sent",
+              "displayName": "Intro sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        752,
+        608
+      ],
+      "id": "d4a6576f-e965-4645-ad85-ee42e75224af",
+      "name": "Update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7HTr4wvwt22EmIqa",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "adc046e8-ab87-4940-b7f0-a4f3f39ef679",
+              "leftValue": "={{ $json.Replied }}",
+              "rightValue": "=false",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "d6c302c2-1d66-466c-b511-2a88ce093500",
+              "leftValue": "={{ $json['Intro sent'] }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -288,
+        608
+      ],
+      "id": "e1c0fa4c-f9b5-4a9b-8166-6bcd315a9359",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI Sales Follow-Up Agent representing PDS (Proser Digital Solutions), a professional software development company.\n\nYour task is to generate a polite, professional follow-up email to a prospect who has not replied to the previous email.\n\nContext:\n\nClient Name:\n{{ $('Get row(s) in sheet1').item.json.Emails }}\n\nClient Email:\n{{ $('Get row(s) in sheet1').item.json.Emails }}\n\nPrevious Email Subject:\n{{ $('Get row(s) in sheet1').item.json.Message }}\n\nPrevious Email Summary:\n{{ $json.Summary }}\n\nDays Since Last Email:\n{{ $('Schedule Trigger1').item.json['Readable date'] }}\n\nInstructions:\n\nThe client has not replied yet.\n\nWrite a short, polite, professional follow-up.\n\nDo NOT sound pushy.\n\nKeep it under 120 words.\n\nRemind them briefly about the value offered earlier.\n\nEnd with a soft CTA (e.g., “Would you be available for a quick 15-minute call?”).\n\nKeep tone confident, helpful, and respectful.\n\nDo NOT overshare company history.\n\nDo NOT use emojis.\n\nOutput must be Gmail-safe HTML.\n\nAlso return a subject line.\n\nTone Guidelines:\n\nProfessional\n\nSlightly persuasive\n\nRespectful of their time\n\nBusiness-focused\n\nClear and concise",
+        "hasOutputParser": true,
+        "needsFallback": true,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -64,
+        240
+      ],
+      "id": "6cc920c7-6032-4ecd-a78d-3b4d120409c5",
+      "name": "AI Agent3"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Get row(s) in sheet1').item.json['Thread ID'] }}",
+        "message": "={{ $json.output.description }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        512,
+        320
+      ],
+      "id": "49274918-742d-45f6-b775-aa3484b288ed",
+      "name": "Reply to a message2",
+      "webhookId": "827ceaac-cb51-4549-8a1a-3d469406dfec",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "zZEyzdDPcUSGDq7V",
+          "name": "Gmail account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        448
+      ],
+      "id": "ea3824b7-ce5b-4672-9fc6-723d6829a452",
+      "name": "Google Gemini Chat Model3",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "CqHKjDcWw1Si3UQX",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.Emails }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        80,
+        448
+      ],
+      "id": "caa957d5-f0e6-4bc9-9eee-bc89b882177f",
+      "name": "Simple Memory3"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        -176,
+        448
+      ],
+      "id": "be07c647-48f3-44ee-8d2b-e7a2b1d3c35c",
+      "name": "Groq Chat Model3",
+      "credentials": {
+        "groqApi": {
+          "id": "Pus8oaEEnRK81Id5",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"title\": \"...\",\n  \"description\": \"...\",\n  \"start_datetime_iso\": \"YYYY-MM-DDTHH:MM:SS±HH:MM\",\n  \"end_datetime_iso\": \"YYYY-MM-DDTHH:MM:SS±HH:MM\",\n  \"timezone\": \"IANA timezone\",\n  \"duration_minutes\": 15\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        208,
+        448
+      ],
+      "id": "70db8d53-76e8-46e4-87ef-6ef03c719e54",
+      "name": "Structured Output Parser3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "471376a7-78bd-4faa-b9a5-0884489d7af6",
+              "leftValue": "={{ $json.Replied }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        -272,
+        240
+      ],
+      "id": "d5b98277-2632-42a0-814f-129eb446acd3",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1UttscxG0g27ZkxqCJNiY8CHBwpaRztK_7gT3ugp2Dqc",
+          "mode": "list",
+          "cachedResultName": "Cold Email",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UttscxG0g27ZkxqCJNiY8CHBwpaRztK_7gT3ugp2Dqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UttscxG0g27ZkxqCJNiY8CHBwpaRztK_7gT3ugp2Dqc/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -496,
+        240
+      ],
+      "id": "1d4f84db-24c5-4e04-9890-b39ee125e449",
+      "name": "Get row(s) in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7HTr4wvwt22EmIqa",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -720,
+        240
+      ],
+      "id": "1589650d-4af0-4738-b4cd-0a6621cc9f9b",
+      "name": "Schedule Trigger1"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1UttscxG0g27ZkxqCJNiY8CHBwpaRztK_7gT3ugp2Dqc",
+          "mode": "list",
+          "cachedResultName": "Cold Email",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UttscxG0g27ZkxqCJNiY8CHBwpaRztK_7gT3ugp2Dqc/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UttscxG0g27ZkxqCJNiY8CHBwpaRztK_7gT3ugp2Dqc/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Emails": "={{ $('Gmail Trigger').item.json.from.value[0].address }}",
+            "Thread ID": "={{ $('Gmail Trigger').item.json.threadId }}",
+            "Message": "={{ $('AI Agent2').item.json.output.description }}",
+            "Sent Time": "={{ $('Gmail Trigger').item.json.headers.date }}",
+            "Replied": "=True",
+            "Summary": "={{ $('Gmail Trigger').item.json.headers.subject }}",
+            "Intro sent": "True"
+          },
+          "matchingColumns": [
+            "Emails"
+          ],
+          "schema": [
+            {
+              "id": "Emails",
+              "displayName": "Emails",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Thread ID",
+              "displayName": "Thread ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Message",
+              "displayName": "Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Sent Time",
+              "displayName": "Sent Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Replied",
+              "displayName": "Replied",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Intro sent",
+              "displayName": "Intro sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1568,
+        -224
+      ],
+      "id": "bf28cc57-f565-477a-b993-e99a2a65f3b5",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7HTr4wvwt22EmIqa",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n\t\"Subject\":\"Hi\",\n\t\"Body\": \"Hello\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        320,
+        832
+      ],
+      "id": "d3e6a683-8291-4659-a1c7-fff5d1896f65",
+      "name": "Structured Output Parser"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory1": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to a message": {
+      "main": [
+        []
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent2": {
+      "main": [
+        [
+          {
+            "node": "Create an event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser2": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory2": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent2",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Create an event": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to a message1": {
+      "main": [
+        [
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "AI Agent3": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Simple Memory3": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser3": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "AI Agent3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger1": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        []
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "77963e2b-27e8-439d-80cd-33b91c03ea14",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "55ff99cd70f3b0a7968fc7274f79548867cbf96c71229b653e3fc5bf1721e9f6"
+  },
+  "id": "HHz2ZkNdJNXYXi4gaQ7jO",
+  "tags": []
+}

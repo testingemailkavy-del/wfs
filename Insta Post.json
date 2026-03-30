@@ -1,0 +1,430 @@
+{
+  "name": "Insta Post",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "archive",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $json.url }}",
+          "mode": "url"
+        }
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        224,
+        -16
+      ],
+      "id": "494eb9c3-7cc9-4072-8380-23f0ac32f989",
+      "name": "Archive page",
+      "credentials": {
+        "notionApi": {
+          "id": "vJl1yIyeTPL3fF6R",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpRequestMethod": "POST",
+        "graphApiVersion": "v22.0",
+        "node": "17841480515929802",
+        "edge": "media",
+        "options": {
+          "queryParameters": {
+            "parameter": [
+              {
+                "name": "caption",
+                "value": "={{ $json.property_caption }}"
+              },
+              {
+                "name": "image_url",
+                "value": "={{ $('Code in JavaScript').item.json.image_url }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [
+        448,
+        192
+      ],
+      "id": "e1614f43-6d67-4225-a52c-7ffd89463491",
+      "name": "Facebook Graph API",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "LoayhWVRvY86TyZI",
+          "name": "Facebook Graph account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $('Get many database pages').item.json.url }}",
+          "mode": "url"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Status|status",
+              "statusValue": "Posted"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        192
+      ],
+      "id": "22bc0399-cde7-48cd-93b6-aa89d8868a86",
+      "name": "Update a database page",
+      "credentials": {
+        "notionApi": {
+          "id": "vJl1yIyeTPL3fF6R",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.image_url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        224,
+        192
+      ],
+      "id": "b556d0b0-381e-445e-ba72-2c7e990416f3",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "jsCode": "return items.map(item => {\n  const url = item.json.property_image_url;\n\n  const directUrl = url\n    .replace(\"www.dropbox.com\", \"dl.dropboxusercontent.com\")\n    .replace(\"?dl=0\", \"\");\n\n  return {\n    json: {\n      ...item.json,                 // keep everything (id, caption, etc.)\n      image_url: directUrl,         // add new direct URL\n      dropbox_path: item.json.path_display || item.json.path_lower || null\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        192
+      ],
+      "id": "8372592f-9800-4536-bd01-6faabddc285a",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "amount": 10
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        672,
+        192
+      ],
+      "id": "24bd16b9-4c0e-4896-a759-4b682f7a40be",
+      "name": "Wait",
+      "webhookId": "b1070c12-24b0-4ed8-ab33-36a0bda1ddeb"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "62679fde-e290-4268-a5a7-12ef17218eb9",
+                    "leftValue": "={{ $json.property_status }}",
+                    "rightValue": "Approved",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "078f689a-9ab8-409a-81dd-89e9a3530ae6",
+                    "leftValue": "={{ $json.property_status }}",
+                    "rightValue": "Rejected",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        -224,
+        96
+      ],
+      "id": "9b0efe02-03d8-41c7-9ff5-857b88491b12",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "2f98432a-d6b1-81fb-8deb-f9f8bc4b4bb2",
+          "mode": "list",
+          "cachedResultName": "Instagram Posting Automation",
+          "cachedResultUrl": "https://www.notion.so/2f98432ad6b181fb8debf9f8bc4b4bb2"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.2,
+      "position": [
+        -448,
+        96
+      ],
+      "id": "171c2972-6486-4322-8c2b-669b3603d885",
+      "name": "Get many database pages",
+      "credentials": {
+        "notionApi": {
+          "id": "vJl1yIyeTPL3fF6R",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const post = $json;\n\npost.score =\n(post.likes || 0)\n+ (post.comments || 0)*2\n+ (post.shares || 0)*3\n+ (post.saves || 0)*4;\n\nreturn [{json:post}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        192
+      ],
+      "id": "bee1a28d-0707-496c-8c20-6c07a962c272",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "httpRequestMethod": "POST",
+        "graphApiVersion": "v22.0",
+        "node": "=17841480515929802",
+        "edge": "media_publish",
+        "options": {
+          "queryParameters": {
+            "parameter": [
+              {
+                "name": "creation_id",
+                "value": "={{ $json.id }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.facebookGraphApi",
+      "typeVersion": 1,
+      "position": [
+        896,
+        192
+      ],
+      "id": "5cd70bb7-195d-4470-977a-aebf508cd7e6",
+      "name": "Facebook Graph API1",
+      "credentials": {
+        "facebookGraphApi": {
+          "id": "LoayhWVRvY86TyZI",
+          "name": "Facebook Graph account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "event": "pagedUpdatedInDatabase",
+        "databaseId": {
+          "__rl": true,
+          "value": "2f98432a-d6b1-81fb-8deb-f9f8bc4b4bb2",
+          "mode": "list",
+          "cachedResultName": "Instagram Posting Automation",
+          "cachedResultUrl": "https://www.notion.so/2f98432ad6b181fb8debf9f8bc4b4bb2"
+        }
+      },
+      "type": "n8n-nodes-base.notionTrigger",
+      "typeVersion": 1,
+      "position": [
+        -704,
+        96
+      ],
+      "id": "582bc212-9e9e-44e9-a063-893584fb5de7",
+      "name": "Notion Trigger",
+      "credentials": {
+        "notionApi": {
+          "id": "vJl1yIyeTPL3fF6R",
+          "name": "Notion account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Facebook Graph API": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Facebook Graph API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Facebook Graph API1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Archive page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many database pages": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update a database page": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Facebook Graph API1": {
+      "main": [
+        [
+          {
+            "node": "Update a database page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notion Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get many database pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b4e72504-449a-48ed-a5a2-6c871031364c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "55ff99cd70f3b0a7968fc7274f79548867cbf96c71229b653e3fc5bf1721e9f6"
+  },
+  "id": "au2vLVIQ0VfCELDs",
+  "tags": []
+}

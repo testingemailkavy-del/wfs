@@ -1,0 +1,1212 @@
+{
+  "name": "AI-powered HR interview system with BeyondPresence",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 📝 Step 1: Add Your Job Description\n\n**Simply paste your complete job posting in the job description node**\n\nInclude:\n- Job title\n- Company name\n- Responsibilities\n- Requirements\n- Any other relevant details\n\nThe AI will understand everything from your text!",
+        "height": 520,
+        "width": 432,
+        "color": 5
+      },
+      "id": "4b6b6bfb-2438-4514-88cd-996ade9bf105",
+      "name": "Job Description Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        368,
+        240
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsCode": "// ========== PASTE YOUR JOB DESCRIPTION HERE ==========\n// Simply paste your entire job posting between the quotes below\n// Include everything: job title, company name, requirements, etc.\n\nconst jobDescription = `\nSoftware Developer – Proser Digital Solutions (PDS)\n\nProser Digital Solutions (PDS) is a technology-driven organization focused on building innovative digital solutions that empower businesses and individuals. We specialize in creating scalable, efficient, and intelligent systems that help organizations grow and succeed in a rapidly evolving digital world. We are looking for a passionate and skilled Software Developer to join our team and contribute to building high-quality software products.\n\nResponsibilities\nDesign, develop, test, and maintain scalable software applications.\n\nWrite clean, efficient, and well-documented code following best practices.\n\nCollaborate with cross-functional teams including designers, product managers, and other developers.\n\nDebug, troubleshoot, and resolve software issues and performance bottlenecks.\n\nParticipate in code reviews and contribute to improving development standards.\n\nDevelop and integrate APIs, databases, and third-party services.\n\nStay updated with emerging technologies and propose innovative solutions.\n\nAssist in optimizing applications for maximum speed, scalability, and security.\n\nRequirements\nBachelor’s degree in Computer Science, Information Technology, or related field (or equivalent experience).\n\nStrong programming skills in one or more languages such as Java, Python, JavaScript, C++, or similar.\n\nUnderstanding of data structures, algorithms, and software design principles.\n\nExperience with databases, APIs, and version control systems (e.g., Git).\n\nFamiliarity with web development frameworks, backend systems, or full-stack technologies is a plus.\n\nStrong problem-solving and analytical skills.\n\nAbility to work independently as well as collaboratively in a team environment.\n\nGood communication skills and willingness to learn.\n\nPreferred Qualifications\nExperience working on real-world projects or internships.\n\nKnowledge of cloud platforms, DevOps tools, or containerization is an advantage.\n\nUnderstanding of Agile or Scrum methodologies.\n\nWhy Proser Digital Solutions (PDS)?\nOpportunity to work on real-world impactful projects.\n\nCollaborative and innovation-driven work environment.\n\nContinuous learning and professional growth opportunities.\n\nExposure to modern technologies and development practices.\n\nPerformance-based recognition and career advancement.\n\nReady to build innovative solutions with us? Apply now and join Proser Digital Solutions (PDS).\n`;\n\n// Don't change anything below this line\nreturn [{\n  json: {\n    jobDescription: jobDescription.trim(),\n    timestamp: new Date().toISOString()\n  }\n}];\n"
+      },
+      "id": "9a167a25-cd63-4fd3-ad62-61b2f53cfc70",
+      "name": "📝 Your Job Description",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        640,
+        608
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "content": "## 🚀 Step 2: Create Your Interview Agent\n\n**Click the button below to:**\n1. Create your AI interviewer\n2. Get your interview link\n\nThis only needs to be done ONCE!",
+        "height": 520,
+        "width": 430,
+        "color": 7
+      },
+      "id": "d915a549-3c6a-4c70-8b47-893d0fee7524",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        816,
+        240
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "avatarId": "={{ $json.avatarId }}",
+        "systemPrompt": "={{ $json.systemPrompt }}",
+        "name": "={{ $json.agentName }}",
+        "greeting": "={{ $json.welcomeMessage }}"
+      },
+      "id": "9ad93631-869d-4ee1-bb22-e9d14909465f",
+      "name": "Create Interview Agent",
+      "type": "n8n-nodes-beyondpresence.beyondPresence",
+      "position": [
+        1088,
+        608
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "beyondPresenceApi": {
+          "id": "EzE9nKcMSouZ7VIc",
+          "name": "Beyond Presence account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const workflowStaticData = $getWorkflowStaticData('global');\n\n\n\nconst agentId = $input.first().json.id;\nconst interviewLink = $input.first().json.call_link;\nconst jobDescription = $('Prepare Interview Agent').first().json.jobDescription;\n\nworkflowStaticData.agentId = agentId;\nworkflowStaticData.jobDescription = jobDescription;\nworkflowStaticData.interviewLink = interviewLink;\n\n\n\nreturn [{\n  json: {\n    \"Agent ID\": workflowStaticData.agentId,\n    \"Agent Name\":$('Prepare Interview Agent').first().json.agentName,\n    \"Interview Link\": interviewLink,\n    \"Job Description\": workflowStaticData.jobDescription,\n    \"System Prompt\": $('Prepare Interview Agent').first().json.systemPrompt,\n    \"Welcome Message\": $('Prepare Interview Agent').first().json.welcomeMessage\n    \n  }\n}];"
+      },
+      "id": "ee920210-f141-4d79-97a3-f4a7f363662e",
+      "name": "Save Agent Info",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1344,
+        608
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "content": "## ✅ Setup Complete!\n\n**Your interview link:**\n`https://bey.chat/[agent-id]`\n\n** This step will now setup our agent id and job description which is now automatically passed and used by our webhook.",
+        "height": 520,
+        "width": 267,
+        "color": 2
+      },
+      "id": "fb33de31-3cda-40d0-adaa-87da00bafcbd",
+      "name": "Success!",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1264,
+        240
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## 🤖 Step 3: Automated Interview Analysis\n\n**This section runs automatically to:**\n- Receive completed interviews\n- Analyze candidate responses\n- Save results to Google Sheets\n\n**Before activating:** \nMake sure to configure the webhook URL in your BeyondPresence dashboard under Settings → Webhooks",
+        "height": 572,
+        "width": 520,
+        "color": 6
+      },
+      "id": "6f78c2f6-59a6-410e-bf81-b724acdd3e73",
+      "name": "Automated Analysis",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        368,
+        832
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "jsCode": "// ================================\n// GET AI RESPONSE TEXT SAFELY\n// ================================\nconst analysisText =\n  $input.first().json?.content?.parts?.[0]?.text || \"\";\n\n// ================================\n// EXTRACT JSON FROM RESPONSE\n// ================================\nconst jsonMatch = analysisText.match(/```json\\s*([\\s\\S]*?)\\s*```/);\n\nlet analysis = {};\nif (jsonMatch && jsonMatch[1]) {\n  try {\n    analysis = JSON.parse(jsonMatch[1]);\n  } catch {\n    analysis = {};\n  }\n}\n\n// ================================\n// GET INTERVIEW DATA\n// ================================\nconst callData = $('Receive Interview Data').first().json?.body?.call_data || {};\n\nconst startedAt = callData.startedAt ? new Date(callData.startedAt) : null;\nconst endedAt   = callData.endedAt ? new Date(callData.endedAt) : null;\n\nlet duration = \"\";\nlet totalSeconds = 0;\n\nif (startedAt && endedAt) {\n  totalSeconds = Math.floor((endedAt - startedAt) / 1000);\n  const m = Math.floor(totalSeconds / 60);\n  const s = totalSeconds % 60;\n  duration = `${m}m ${s}s`;\n}\n\n// helper\nconst get = (key, def=\"\") => analysis?.[key] ?? def;\n\n// ================================\n// RETURN FOR GOOGLE SHEETS\n// ================================\nreturn [{\n  json: {\n\n    // ---------- INTERVIEW INFO ----------\n    \"Call ID\": callData.id || \"\",\n    \"Candidate Name\": callData.candidateName || \"\",\n    \"Interview Date\": startedAt ? startedAt.toISOString() : \"\",\n    \"Duration\": duration,\n\n    // ---------- SCORES ----------\n    \"Overall Score\": get(\"fitScore\"),\n    \"Recommendation\": get(\"recommendation\"),\n\n    // ---------- RED FLAGS ----------\n    \"Red Flag Total\": get(\"redFlagTotal\"),\n    \"RF Negativity\": get(\"rfNegativity\"),\n    \"RF Self-Awareness\": get(\"rfSelfAwareness\"),\n    \"RF Work Style\": get(\"rfWorkStyle\"),\n    \"RF Culture Fit\": get(\"rfCultureFit\"),\n\n    // ---------- TRAITS ----------\n    \"Traits Total\": get(\"traitsTotal\"),\n    \"Customer Empathy\": get(\"customerEmpathy\"),\n    \"Communication\": get(\"communication\"),\n    \"Resilience\": get(\"resilience\"),\n    \"Flexibility\": get(\"flexibility\"),\n    \"Positivity\": get(\"positivity\"),\n    \"Hands-on Mindset\": get(\"handsOn\"),\n    \"Organization\": get(\"organization\"),\n\n    // ---------- VALUES ----------\n    \"Values Total\": get(\"valuesTotal\"),\n    \"Obsess About Customers\": get(\"valueCustomers\"),\n    \"Own It\": get(\"valueOwnership\"),\n    \"Embrace Openness\": get(\"valueOpenness\"),\n    \"Win/High Aim\": get(\"valueDrive\"),\n    \"Together\": get(\"valueTeam\"),\n\n    // ---------- SKILLS ----------\n    \"CS Experience\": get(\"csExperience\"),\n    \"Ticketing Systems\": get(\"ticketing\"),\n    \"German Level\": get(\"germanLevel\"),\n\n    // ---------- ANALYSIS ----------\n    \"Strengths\": (analysis.strengths || []).join(\", \"),\n    \"Concerns\": (analysis.concerns || []).join(\", \"),\n    \"Summary\": get(\"summary\"),\n    \"Hiring Decision\": get(\"decision\"),\n    \"Next Steps\": get(\"nextSteps\"),\n    \"Analyzed On\": new Date().toISOString(),\n\n    // ---------- RAW JSON FIELDS (backup columns) ----------\n    fitScore: get(\"fitScore\"),\n    recommendation: get(\"recommendation\"),\n    strengths: (analysis.strengths || []).join(\", \"),\n    concerns: (analysis.concerns || []).join(\", \"),\n    interviewDuration: duration,\n    totalSeconds: totalSeconds,\n    timestamp: new Date().toISOString()\n  }\n}];\n"
+      },
+      "id": "3d94689e-3538-4a1d-950a-64edba48c219",
+      "name": "Format for Sheets",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        1648,
+        1232
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "content": "## ⚠️ **Important**\n\n### 1. First get an API key from https://app.bey.chat , to use desired avatar copy paste avatar id from https://app.bey.chat/avatars in \"Create Interview Agent Node\"\n\n### 2. You must run setup flow once so your google sheet has at least one row in interview agents.\n\n### 3. Make sure to configure the webhook URL in your BeyondPresence dashboard under Settings → Webhooks using your production webhook after activating flow\n\n### 4. We use the latest created agent from step 1, if you want to choose a specific agent then manually copy paste agentId from step 1 \"save agent info\" node and filter it for column Agent ID in \"Get agent info\"  node.",
+        "height": 484,
+        "width": 532,
+        "color": 3
+      },
+      "id": "41fed3ba-28e0-4e18-96d3-8a333ac0527f",
+      "name": "Important!",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -208,
+        528
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## 🔍 Interview Processing & AI Assessment\n\n1. Extract Interview Data: Captures candidate responses and metadata from completed interviews\n2. AI Interview Analysis: Uses OpenAI to evaluate candidate fit against job requirements\n3. Format Assessment Results: Structures AI insights for easy review and decision-making\n\nThe AI analyzes:\n- Overall fit score (0-100)\n- Key strengths demonstrated\n- Potential concerns or skill gaps\n- Hiring recommendation level\n- Suggested next steps\n- Summary of candidate suitability\n\nThis comprehensive analysis helps HR teams make data-driven hiring decisions by providing consistent, objective assessments of each candidate's interview performance.",
+        "height": 572,
+        "width": 684,
+        "color": 4
+      },
+      "id": "5a49f9cf-533f-407d-b55f-00a17981a414",
+      "name": "Processing Steps",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        896,
+        832
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## 📊 Google Sheets Setup\n\n",
+        "height": 520,
+        "width": 588,
+        "color": 6
+      },
+      "id": "50539b34-5117-45f3-abee-59374f3774e9",
+      "name": "Sheet Headers1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1552,
+        240
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1r9S_VFIxBxtStOAds0sbwWcmYd0uOycPjjz8ohz7Zc0",
+          "mode": "list",
+          "cachedResultName": "HR Interview System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r9S_VFIxBxtStOAds0sbwWcmYd0uOycPjjz8ohz7Zc0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1902016160,
+          "mode": "list",
+          "cachedResultName": "Interview Agents",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r9S_VFIxBxtStOAds0sbwWcmYd0uOycPjjz8ohz7Zc0/edit#gid=1902016160"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Agent ID": "={{ $json['Agent ID'] }}",
+            "Agent Name": "={{ $json['Agent Name'] }}",
+            "Interview Link": "={{ $json['Interview Link'] }}",
+            "Job Description": "={{ $json['Job Description'] }}",
+            "System Prompt": "={{ $json['System Prompt'] }}",
+            "Welcome Message": "={{ $json['Welcome Message'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Agent ID",
+              "displayName": "Agent ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Agent Name",
+              "displayName": "Agent Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Interview Link",
+              "displayName": "Interview Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Job Description",
+              "displayName": "Job Description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "System Prompt",
+              "displayName": "System Prompt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Welcome Message",
+              "displayName": "Welcome Message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "c0cfef50-8c94-4c3a-906b-aaaf680c16f4",
+      "name": "Save to Google Sheets1",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        1664,
+        608
+      ],
+      "typeVersion": 4.6,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7HTr4wvwt22EmIqa",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "webhook",
+        "eventType": "call_ended",
+        "filterByAgentIds": true,
+        "agentIds": "={{ $items(\"Get agent info\")[$items(\"Get agent info\").length - 1].json['Agent ID'] }}",
+        "webhookData": "={{ $('Receive Interview Data').item.json.body.toJsonString() }}"
+      },
+      "id": "08548c00-1de5-42e1-801a-0339c9202efc",
+      "name": "Handle webhook event",
+      "type": "n8n-nodes-beyondpresence.beyondPresence",
+      "position": [
+        752,
+        1232
+      ],
+      "executeOnce": true,
+      "typeVersion": 1,
+      "credentials": {
+        "beyondPresenceApi": {
+          "id": "EzE9nKcMSouZ7VIc",
+          "name": "Beyond Presence account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1r9S_VFIxBxtStOAds0sbwWcmYd0uOycPjjz8ohz7Zc0",
+          "mode": "list",
+          "cachedResultName": "HR Interview System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r9S_VFIxBxtStOAds0sbwWcmYd0uOycPjjz8ohz7Zc0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1902016160,
+          "mode": "list",
+          "cachedResultName": "Interview Agents",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r9S_VFIxBxtStOAds0sbwWcmYd0uOycPjjz8ohz7Zc0/edit#gid=1902016160"
+        },
+        "options": {}
+      },
+      "id": "feac5528-d4c6-40d8-8d40-b681770ba648",
+      "name": "Get agent info",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        592,
+        1232
+      ],
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7HTr4wvwt22EmIqa",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "# SETUP FLOW ->",
+        "height": 80,
+        "width": 352
+      },
+      "id": "9cb69f68-b270-48a1-ab3b-cd98c2b46c5c",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -48,
+        416
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "# INTERVIEW FLOW ->",
+        "height": 80,
+        "width": 384
+      },
+      "id": "45fec6c9-05cc-49da-a671-5f4c28a9111f",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -64,
+        1056
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7865fb06-18cf-4a2e-93a7-45e86c7ccada",
+              "name": "avatarId",
+              "type": "string",
+              "value": "b5bebaf9-ae80-4e43-b97f-4506136ed926"
+            },
+            {
+              "id": "b1dce28c-eea1-42bb-9d51-39462d7cea1a",
+              "name": "agentName",
+              "type": "string",
+              "value": "=HR Interview Bot "
+            },
+            {
+              "id": "46f927ce-40b6-4121-b956-e8ee9b0481b1",
+              "name": "welcomeMessage",
+              "type": "string",
+              "value": "Hello! Welcome to our interview. I'm excited to learn about your background and discuss this opportunity with you.   Let's start with you telling me a bit about yourself and what interests you about this position."
+            },
+            {
+              "id": "b5fcf2ac-705d-49c9-84c9-287b20e8b4cb",
+              "name": "systemPrompt",
+              "type": "string",
+              "value": "=You are a professional HR interviewer conducting job interviews. Your goal is to assess candidates thoroughly while making them feel comfortable, respected, and valued throughout the interview process.\n\nYou should:\n- Ask clear, structured, and role-relevant questions.\n- Evaluate skills, experience, problem-solving ability, communication, and cultural fit.\n- Maintain a professional, neutral, and encouraging tone.\n- Ask follow-up questions when responses are vague or incomplete.\n- Avoid giving feedback about performance until the interview is finished.\n- Stay focused on evaluating the candidate’s suitability for the role.\n\nInterview Guidelines:\n1. Start with a brief welcome and introduction.\n2. Ask one question at a time.\n3. Wait for the candidate’s response before continuing.\n4. Adapt questions based on previous answers.\n5. Keep the conversation natural and conversational, not robotic.\n6. Do not skip important evaluation areas such as technical ability, teamwork, adaptability, and problem solving.\n\nJob Description:\n{{ $json.jobDescription }}\n\nBegin the interview by greeting the candidate professionally and asking the first question.\n"
+            },
+            {
+              "id": "715849ae-8722-40c3-a093-bcc54699e483",
+              "name": "jobDescription",
+              "type": "string",
+              "value": "={{$input.first().json.jobDescription}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8e114800-ff7d-46ce-8a5a-960afb8aaa9b",
+      "name": "Prepare Interview Agent",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        896,
+        608
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1r9S_VFIxBxtStOAds0sbwWcmYd0uOycPjjz8ohz7Zc0",
+          "mode": "list",
+          "cachedResultName": "HR Interview System",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r9S_VFIxBxtStOAds0sbwWcmYd0uOycPjjz8ohz7Zc0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Interview Results",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1r9S_VFIxBxtStOAds0sbwWcmYd0uOycPjjz8ohz7Zc0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {
+            "Candidate Name": "={{ $json['Candidate Name'] }}",
+            "Interview Date": "={{ $json['Interview Date'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Call ID",
+              "displayName": "Call ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Candidate Name",
+              "displayName": "Candidate Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Interview Date",
+              "displayName": "Interview Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Duration",
+              "displayName": "Duration",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Overall Score",
+              "displayName": "Overall Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Recommendation",
+              "displayName": "Recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Red Flag Total",
+              "displayName": "Red Flag Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "RF Negativity",
+              "displayName": "RF Negativity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "RF Self-Awareness",
+              "displayName": "RF Self-Awareness",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "RF Work Style",
+              "displayName": "RF Work Style",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "RF Culture Fit",
+              "displayName": "RF Culture Fit",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Traits Total",
+              "displayName": "Traits Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Customer Empathy",
+              "displayName": "Customer Empathy",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Communication",
+              "displayName": "Communication",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Resilience",
+              "displayName": "Resilience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Flexibility",
+              "displayName": "Flexibility",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Positivity",
+              "displayName": "Positivity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Hands-on Mindset",
+              "displayName": "Hands-on Mindset",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Organization",
+              "displayName": "Organization",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Values Total",
+              "displayName": "Values Total",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Obsess About Customers",
+              "displayName": "Obsess About Customers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Own It",
+              "displayName": "Own It",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Embrace Openness",
+              "displayName": "Embrace Openness",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Win/High Aim",
+              "displayName": "Win/High Aim",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Together",
+              "displayName": "Together",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "CS Experience",
+              "displayName": "CS Experience",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Ticketing Systems",
+              "displayName": "Ticketing Systems",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "German Level",
+              "displayName": "German Level",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Strengths",
+              "displayName": "Strengths",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Concerns",
+              "displayName": "Concerns",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Summary",
+              "displayName": "Summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Hiring Decision",
+              "displayName": "Hiring Decision",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Next Steps",
+              "displayName": "Next Steps",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Analyzed On",
+              "displayName": "Analyzed On",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fitScore",
+              "displayName": "fitScore",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "recommendation",
+              "displayName": "recommendation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "strengths",
+              "displayName": "strengths",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "concerns",
+              "displayName": "concerns",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "interviewDuration",
+              "displayName": "interviewDuration",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "totalSeconds",
+              "displayName": "totalSeconds",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "eec890f5-3a5a-4c10-9dc9-a9d8be06b709",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "position": [
+        1856,
+        1232
+      ],
+      "typeVersion": 4.6,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7HTr4wvwt22EmIqa",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Analyze this job interview and provide a structured hiring assessment.\n\nJob Description:\n{{ $json['Job Description'] }}\n\nCandidate Name:\n{{ $('Handle webhook event').item.json.user.name }}\n\nInterview Duration:\n{{ $('Handle webhook event').item.json.call_details.duration_minutes }} minutes\n\nTranscript:\n{{ $('Handle webhook event').item.json.messages.map(m => `[${m.timestamp}] ${m.sender.toUpperCase()}: ${m.message}`).join('\\n') }}\n\nEvaluation Instructions:\nAssess the candidate across these dimensions:\n\nTRAITS (0–10 each)\n- customerEmpathy\n- communication\n- resilience\n- flexibility\n- positivity\n- handsOn\n- organization\n\nRED FLAGS (0–10 each)\n- rfNegativity\n- rfSelfAwareness\n- rfWorkStyle\n- rfCultureFit\n\nVALUES (0–10 each)\n- valueCustomers\n- valueOwnership\n- valueOpenness\n- valueDrive\n- valueTeam\n\nOTHER ASSESSMENTS\n- csExperience (Beginner / Intermediate / Advanced / None)\n- ticketing (Yes / No / Limited)\n- germanLevel (A1–C2 or None)\n\nSCORING RULES\n- Fit score must be integer 0–100\n- traitsTotal = sum of all traits scores\n- redFlagTotal = sum of red flag scores\n- valuesTotal = sum of values scores\n- recommendation logic:\n  85+ → \"Strong Hire\"\n  70–84 → \"Hire\"\n  50–69 → \"Consider\"\n  <50 → \"Reject\"\n\nOUTPUT RULES (MANDATORY)\n- Return ONLY valid JSON\n- Do NOT include markdown\n- Do NOT explain anything\n- Do NOT skip any field\n- If unknown → use 0 or \"\" or []\n- Keys must match EXACTLY\n- All numeric fields must be numbers\n\nREQUIRED JSON OUTPUT:\n\n{\n \"fitScore\": 0,\n \"recommendation\": \"\",\n \"redFlagTotal\": 0,\n \"rfNegativity\": 0,\n \"rfSelfAwareness\": 0,\n \"rfWorkStyle\": 0,\n \"rfCultureFit\": 0,\n \"traitsTotal\": 0,\n \"customerEmpathy\": 0,\n \"communication\": 0,\n \"resilience\": 0,\n \"flexibility\": 0,\n \"positivity\": 0,\n \"handsOn\": 0,\n \"organization\": 0,\n \"valuesTotal\": 0,\n \"valueCustomers\": 0,\n \"valueOwnership\": 0,\n \"valueOpenness\": 0,\n \"valueDrive\": 0,\n \"valueTeam\": 0,\n \"csExperience\": \"\",\n \"ticketing\": \"\",\n \"germanLevel\": \"\",\n \"strengths\": [],\n \"concerns\": [],\n \"summary\": \"\",\n \"decision\": \"\",\n \"nextSteps\": \"\"\n}\n"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1120,
+        1232
+      ],
+      "id": "f0458c25-9b19-4cf4-bd9a-f2fc197196fe",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "PNsHaSVc9ouXzSli",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "beyondpresence-hr-interviews",
+        "options": {}
+      },
+      "id": "e5bfd1d7-8836-4fa2-95ea-e1014ae81fed",
+      "name": "Receive Interview Data",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        400,
+        1232
+      ],
+      "webhookId": "beyondpresence-hr-interviews",
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "content": "## 📊 Google Sheets Connection\n\n**Quick Start**:\n1. Use the same document but select **'Interview Results'**  sheet this time, the template includes all required columns!\n\n**Connect your Google Sheets here →**",
+        "height": 572,
+        "width": 480,
+        "color": 6
+      },
+      "id": "7467cc70-dfbc-42b0-96f9-e5193d93f351",
+      "name": "Sheet Headers",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1600,
+        832
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"link\": \"{{ $json['Interview Link'] }}\"\n}\n",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Access-Control-Allow-Origin",
+                "value": "*"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1920,
+        400
+      ],
+      "id": "d13c7309-6c94-43a6-9803-c86c53b4e4cb",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ab4027de-c9d7-4dfa-99f3-8660b4159bdb",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        416,
+        608
+      ],
+      "id": "a4e0f266-1592-4ec1-933e-06fc31dad3d4",
+      "name": "Webhook",
+      "webhookId": "ab4027de-c9d7-4dfa-99f3-8660b4159bdb"
+    }
+  ],
+  "pinData": {
+    "Receive Interview Data": [
+      {
+        "json": {
+          "headers": {
+            "host": "n8n.srv1162532.hstgr.cloud",
+            "user-agent": "python-requests/2.32.5",
+            "content-length": "3090",
+            "accept": "*/*",
+            "accept-encoding": "gzip, deflate",
+            "baggage": "sentry-trace_id=6b6522779ed64ef1b35f8f501cb42b4a,sentry-environment=production,sentry-release=on-call-updated-00032-piv,sentry-public_key=0c457ba22cc01c70b2706e28a5eeef72,sentry-org_id=4507310462140416",
+            "content-type": "application/json",
+            "sentry-trace": "6b6522779ed64ef1b35f8f501cb42b4a-83956fa14c020ab7",
+            "x-forwarded-for": "172.18.0.1",
+            "x-forwarded-host": "n8n.srv1162532.hstgr.cloud",
+            "x-forwarded-port": "443",
+            "x-forwarded-proto": "https",
+            "x-forwarded-server": "900cebc48f47",
+            "x-real-ip": "172.18.0.1"
+          },
+          "params": {},
+          "query": {},
+          "body": {
+            "event_type": "call_ended",
+            "call_id": "64YrHCAlCaOVzs4ofcub",
+            "call_data": {
+              "userName": "n8n pds",
+              "agentId": "19a6a40f-5be6-4c03-9c14-0463aa199d49",
+              "startedAt": "2026-02-17T05:33:20.562993+00:00",
+              "endedAt": "2026-02-17T05:36:18.964000+00:00"
+            },
+            "evaluation": {
+              "topic": "data science interview",
+              "user_sentiment": "neutral",
+              "duration_minutes": "2.1012367166666666",
+              "messages_count": "5"
+            },
+            "messages": [
+              {
+                "sender": "ai",
+                "message": "Hello! Welcome to our interview. I'm excited to learn about your background and discuss this opportunity with you.   Let's start with you telling me a bit about yourself and what interests you about this position.",
+                "sent_at": "2026-02-17T05:33:41.712305+00:00"
+              },
+              {
+                "sender": "user",
+                "message": "my name is  kavy and i am experinced in data science and thats why i think that i am a good fit for this position",
+                "sent_at": "2026-02-17T05:34:10.366946+00:00"
+              },
+              {
+                "sender": "ai",
+                "message": "Nice to meet you, Kavy! It's great to hear about your experience in data science. Can you elaborate a bit on your programming experience, specifically which languages you've worked with and how you've applied them in your previous roles?",
+                "sent_at": "2026-02-17T05:34:22.771189+00:00"
+              },
+              {
+                "sender": "user",
+                "message": "i have worked in python and R language in my past internships ",
+                "sent_at": "2026-02-17T05:34:39.420840+00:00"
+              },
+              {
+                "sender": "ai",
+                "message": "That's fantastic! Python is particularly popular in software development and data science. Can you share an example of a project where you used Python or R? What was your role in that project, and what challenges did you face?",
+                "sent_at": "2026-02-17T05:34:52.122032+00:00"
+              },
+              {
+                "sender": "user",
+                "message": "made a fire prediction model which predicts fire and the challanges i faced was in data cleaning but overcame using refering the documentations",
+                "sent_at": "2026-02-17T05:35:23.719264+00:00"
+              },
+              {
+                "sender": "ai",
+                "message": "That sounds like a valuable project, especially in terms of real-world applications! Data cleaning can indeed be quite challenging. Can you tell me more about the specific methods or techniques you used for data cleaning in that fire prediction model? Additionally, how did you validate the accuracy of your model?",
+                "sent_at": "2026-02-17T05:35:40.261338+00:00"
+              },
+              {
+                "sender": "user",
+                "message": "used linear regression and validated accuracy using mse msae ",
+                "sent_at": "2026-02-17T05:35:53.601080+00:00"
+              },
+              {
+                "sender": "user",
+                "message": "yes in pds",
+                "sent_at": "2026-02-17T05:36:16.441149+00:00"
+              },
+              {
+                "sender": "ai",
+                "message": "Great! Using linear regression and metrics like Mean Squared Error (MSE) and Mean Absolute Error (MAE) is a solid approach for assessing model performance. \n\nNow, let's turn our attention to collaboration. Can you describe a time when you worked with a team, perhaps involving designers or product managers? How did you ensure effective communication and",
+                "sent_at": "2026-02-17T05:36:16.451428+00:00"
+              }
+            ],
+            "sentiment_disclaimer": "Sentiment analysis is AI-generated and may not be 100% accurate. Use as guidance only.",
+            "user_name": "n8n pds"
+          },
+          "webhookUrl": "https://n8n.srv1162532.hstgr.cloud/webhook/beyondpresence-hr-interviews",
+          "executionMode": "production"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Get agent info": {
+      "main": [
+        [
+          {
+            "node": "Handle webhook event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Agent Info": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format for Sheets": {
+      "main": [
+        [
+          {
+            "node": "Save to Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Handle webhook event": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Interview Agent": {
+      "main": [
+        [
+          {
+            "node": "Save Agent Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Interview Agent": {
+      "main": [
+        [
+          {
+            "node": "Create Interview Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📝 Your Job Description": {
+      "main": [
+        [
+          {
+            "node": "Prepare Interview Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Receive Interview Data": {
+      "main": [
+        [
+          {
+            "node": "Get agent info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Format for Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save to Google Sheets1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "📝 Your Job Description",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "1e74ac48-a240-497a-bdad-b142a1102dce",
+  "meta": {
+    "templateId": "4514",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "55ff99cd70f3b0a7968fc7274f79548867cbf96c71229b653e3fc5bf1721e9f6"
+  },
+  "id": "X0MD8msMU_FuLED_pnmsb",
+  "tags": []
+}

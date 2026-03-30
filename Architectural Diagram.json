@@ -1,0 +1,248 @@
+{
+  "name": "Architectural Diagram",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        -176
+      ],
+      "id": "13a94091-eee8-4186-bfcf-22c3f988e443",
+      "name": "When chat message received",
+      "webhookId": "fcae9df4-2b09-4cdb-a851-889ddce9545b"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "Generate valid draw.io mxGraph XML for the following diagram:\n\n{{$json.prompt}}\n\nRules:\n- Use rectangle shapes\n- Include labels\n- Left to right clean layout\n- Valid mxGraph format\n- No explanation, only XML\nGenerate draw.io XML.\nOutput ONLY raw XML.\nDo NOT wrap in markdown.\nDo NOT use ``` or any formatting.\nStart directly with <?xml\ndont add mxpoint object"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        224,
+        -176
+      ],
+      "id": "5a1a928f-8334-441d-ab99-906149ac3964",
+      "name": "AI Agent",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        368,
+        48
+      ],
+      "id": "19e0bbd8-6273-417a-9b93-434201343032",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "637973b3-a8bb-4644-a1fc-aad8bfec34f0",
+              "name": "output",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            },
+            {
+              "id": "360d925f-a735-4c19-93d0-1eff505b11fe",
+              "name": "fileName",
+              "value": "={{$json.prompt \n  ? $json.prompt.replace(/[^a-zA-Z0-9]/g,\"_\") + \"_\" + Date.now() + \".drawio\" \n  : \"latest_\" + Date.now()}}.drawio\n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        576,
+        -176
+      ],
+      "id": "1196e5a9-0d14-4c70-8817-de2dac352c45",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "toText",
+        "sourceProperty": "output",
+        "binaryPropertyName": "={{ $json.fileName }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        -176
+      ],
+      "id": "362b196e-ebc3-4df2-8704-c1e5fc1a5239",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        256,
+        32
+      ],
+      "id": "8c2af8a3-4f00-4826-9601-fb3798d63aa3",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "Pus8oaEEnRK81Id5",
+          "name": "Groq account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "path": "=/floorplans/{{ $('Edit Fields').item.json.fileName }}",
+        "binaryData": true,
+        "binaryPropertyName": "={{ Object.keys($binary)[0] }}"
+      },
+      "type": "n8n-nodes-base.dropbox",
+      "typeVersion": 1,
+      "position": [
+        1024,
+        -176
+      ],
+      "id": "47326ac2-641c-4aff-a51f-bc2bb2a259e4",
+      "name": "Upload a file",
+      "credentials": {
+        "dropboxApi": {
+          "id": "Te28OXiY8i4Zh6Um",
+          "name": "Dropbox account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        128,
+        16
+      ],
+      "id": "8a6eb02b-1219-422f-8935-248345ad8b57",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "PNsHaSVc9ouXzSli",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Upload a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "fc256b0a-f154-445c-a470-b20ddc95bdde",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "55ff99cd70f3b0a7968fc7274f79548867cbf96c71229b653e3fc5bf1721e9f6"
+  },
+  "id": "LTLcf6jSiaRysnwgcY5kf",
+  "tags": []
+}

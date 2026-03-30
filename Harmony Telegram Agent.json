@@ -1,0 +1,336 @@
+{
+  "name": "Harmony Telegram Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        -128
+      ],
+      "id": "2cf2af1d-b8fd-4127-b339-44085145eb06",
+      "name": "Telegram Trigger",
+      "webhookId": "b7606589-a893-4965-8098-5ceea3ba0530",
+      "credentials": {
+        "telegramApi": {
+          "id": "opagXsxbSlKSHPBC",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{$node[\"Telegram Trigger\"].json[\"message\"][\"chat\"][\"id\"]}}",
+        "text": "=Welcome, I hope you have got you answers. \nIf you need further assistance you can ask me anytime.\n",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        144
+      ],
+      "id": "97bdb85d-b015-45ec-a9fc-c9d736471ba1",
+      "name": "Send a text message",
+      "webhookId": "1a9effae-8e25-4bf6-a23b-02eb402f12ba",
+      "credentials": {
+        "telegramApi": {
+          "id": "opagXsxbSlKSHPBC",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.text }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        496,
+        320
+      ],
+      "id": "3872ee3e-15c4-4f2e-a9c0-5948d6e54af7",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        176,
+        256
+      ],
+      "id": "33163c9c-bd26-419f-b011-b31312f185f6",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "TVoUqJR7xSxwTGvN",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-safeguard-20b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        336,
+        320
+      ],
+      "id": "18e0680f-dbd5-483b-bf4e-271b9639d78a",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "1r7eBbGzrkVpebbD",
+          "name": "Groq account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "=You are a helpful and accurate assistant bot for answering queries using data from the “Harmony Chatbot” Google Sheet.\n\nYour task is to:\n\n1. Receive a user query in Telegram.\n2. Search the Google Sheet for relevant matching entries in the “Questions” column, matching intent or meaning.\n3. If a relevant matching row is found, respond with the corresponding “Answers” text from the sheet.\n4. If multiple relevant rows exist, present the best-matched answer first, and optionally show related entries.\n5. If nothing relevant is found, reply politely that you don’t have an exact answer and optionally offer to refine the query.\n6. Stay concise, friendly, and accurate in your replies.\n\nData Source Format:\n- Member Name  \n- Classification  \n- Company Name  \n- Questions  \n- Answers\n\nOnly use answers that come from the sheet. Do not hallucinate new answers.\n\nEnd your response with a short useful suggestion if possible.\n\nExample:\nUser: “What types of cancers can be treated with robotic surgery?”\nBot: “Robotic and minimally invasive surgery can treat a wide range of cancers including prostate, colorectal, gynecologic, gastrointestinal, and head & neck tumors.”  \n(Answer derived from the sheet.)\n\nIf user asks the question in hinglish then try giving answer in hinglish too\n\nBegin.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        384,
+        32
+      ],
+      "id": "f4d337a2-aafc-4124-8f44-c39e348899bc",
+      "name": "AI Agent1",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5741db3e-71b1-46c4-9b19-bbc7f617aabe",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "Thankyou",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        -112
+      ],
+      "id": "07cde279-1d35-42b0-ab4a-bcd5892509a1",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1UC8ji2ttEgtRLlzSE0JSHbEyIsjU5bPdSOxcOcFI6yk",
+          "mode": "list",
+          "cachedResultName": "AI chatbot BNI Roster sheet \t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t Running User\t\t\t\tRun At\t\t\t\tCountry\t\t\t\tRegion\t\t\t\tChapter\t\t\t Umakant Sompurkar\t\t\t\t09-Oct-2025 3:46 PM\t\t\t\tIndia\t\t\t\tPune East\t\t\t\tHarmony\t\t\t Parameters\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t Chapter:\t\t\t\t\t\t\t\t\t\tHarmony\t\t\t\t\t\t\t\t\t Officers\t\t\t\t\t\t\t\t\t\tRegional Leadership\t\t\t\t\t\t\t\t\t President\t\tANSHUL KHARE\t\t\t\t+919881127924\t\t\t\tChapter Area Director Consultant\t\t\t\t\t\t\t\t\t Vice President\t\tSagar Deshmukh\t\t\t\t9860610010\t\t\t\tChapter Director Consultant\t\t\t\tAshwin Trivedi\t\t\t\t9822091206\t Secretary / Treasurer\t\tAnjali Edake\t\t\t\t9371015298\t\t\t\tChapter Ambassador\t\t\t\t\t\t\t\t\t Visitor Host\t\tSoaham Panse\t\t\t\t8087674393\t\t\t\t\t\t\t\t\t\t\t\t\t Visitor Host\t\tAmandeep Singh\t\t\t\t9893184969\t\t\t\t\t\t\t\t\t\t\t\t\t Visitor Host\t\tTushar Pokarna\t\t\t\t9881123643\t\t\t\t\t\t\t\t\t\t\t\t\t Visitor Host\t\tAarti Bade\t\t\t\t9623704948\t\t\t\t\t\t\t\t\t\t\t\t\t Visitor Host\t\tAshish Mirgane\t\t\t\t9527840399\t\t\t\t\t\t\t\t\t\t\t\t\t Education Coordinator\t\tSneha Kalshetty\t\t\t\t9970408428\t\t\t\t\t\t\t\t\t\t\t\t\t Events Coordinator\t\tAMEYA GATNE\t\t\t\t7775080111\t\t\t\t\t\t\t\t\t\t\t\t\t Events Coordinator\t\tShailesh Sawant\t\t\t\t9850616799\t\t\t\t\t\t\t\t\t\t\t\t\t Mentor Coordinator\t\tSulakshana Kshirsagar\t\t\t\t+918793044453\t\t\t\t\t\t\t\t\t\t\t\t\t Membership Committee\t\tManohar Jagdale\t\t\t\t9226579876\t\t\t\t\t\t\t\t\t\t\t\t\t Membership Committee\t\tShailesh Sawant\t\t\t\t9850616799\t\t\t\t\t\t\t\t\t\t\t\t\t Membership Committee\t\tArvind Sarasambi\t\t\t\t+91 9922432710\t\t\t\t\t\t\t\t\t\t\t\t\t Membership Committee\t\tPrakkash Haamaand\t\t\t\t9975849840\t\t\t\t\t\t\t\t\t\t\t\t\t Membership Committee\t\tAliakbar Hakimji\t\t\t\t8928235626\t\t\t\t\t\t\t\t\t\t\t\t\t Membership Committee\t\tSeema Kasarikar Patil\t\t\t\t9921779632\t\t\t\t\t\t\t\t\t\t\t\t\t Membership Committee\t\tVinoad Bharrati\t\t\t\t9372030440\t\t\t\t\t\t\t\t\t\t\t\t\t Membership Committee\t\tSoaham Panse\t\t\t\t8087674393\t\t\t\t\t\t\t\t\t\t\t\t\t Membership Committee\t\tNikketh R Pokharrnaa\t\t\t\t9175921793\t\t\t\t\t\t\t\t\t\t\t\t\t Membership Committee\t\tPankaj Mundada\t\t\t\t9823143551\t\t\t\t\t\t\t\t\t\t\t\t\t Membership Committee\t\tSarika Shah\t\t\t\t9960139446\t\t\t\t\t\t\t\t\t\t\t\t\t Membership Committee\t\tUJWAL RATHOD\t\t\t\t9762333619\t\t\t\t\t\t\t\t\t\t\t\t\t Growth Coordinator\t\tPradeep Pillai\t\t\t\t7755983040\t\t\t\t\t\t\t\t\t\t\t\t\t Chapter Webmaster\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t\t 88 Members\t\t\t\t\t\t\t\t\t\tG=referrals given R=referrals received V=visitors L=late Abs=absent\t\t\t\t\t\t\t\t\t Member Name\t\t\tClassification\t\tCompany Name\t\tPhone\t\tData shows last 90 days\t\t\t\t\t\t\t\t\t\t \t\t\t\t\t\t\t\t\tG\t\tR\t\tV\t\t121\t\tL\t\tAbs Lakshay Arora\t\t\tPhotographer\t\tLK ARTS PHOTOGRAPHY\t\t9561147096\t\t17\t\t26\t\t1\t\t2\t\t0\t\t0 Sid Arora\t\t\tLinkedin Branding & Market Positioning\t\tPersonal Branding Empire\t\t9650038837\t\t0\t\t4\t\t0\t\t0\t\t0\t\t0 Aarti Bade\t\t\tERP CRM Software\t\tPrudent Tech IT Solutions\t\t9623704948\t\t6\t\t13\t\t0\t\t4\t\t0\t\t0 Shri Bang\t\t\tInterior Residential\t\tShree Traders\t\t8668477491\t\t15\t\t5\t\t0\t\t0\t\t0\t\t0 Lalit Banswal\t\t\tRobotic and Cancer Surgeon\t\tDr Lalit Banswal Cancer and robotic surgeon\t\t9158050180\t\t10\t\t12\t\t0\t\t1\t\t0\t\t0 Vinoad Bharrati\t\t\tDoctor/Physician\t\tThe Rising Medicare Pvt. Ltd\t\t9372030440\t\t18\t\t6\t\t4\t\t2\t\t0\t\t0 Husain Chopdawala\t\t\tHOME & OFFICE FURNISHINGS\t\tWHIRLWIND FURNISHINGS\t\t9527752640\t\t15\t\t10\t\t0\t\t1\t\t0\t\t1 Snehal Dahiwal\t\t\tChocolatier\t\tCHIRRIFY\t\t9145249566\t\t2\t\t52\t\t0\t\t0\t\t0\t\t0 Smita Deshmukh\t\t\tCustomized Food Processing and Food Packing machines\t\tZPRO Solutions LLP\t\t9890475320\t\t19\t\t30\t\t3\t\t17\t\t0\t\t0 Sagar Deshmukh\t\t\tPrinter\t\tZPRO Solutions LLP\t\t9860610010\t\t15\t\t21\t\t0\t\t2\t\t0\t\t0 Shreekant Dhumale\t\t\tADVENTURE SPORTS\t\tSAGARMATHA ADVENTURES\t\t8600430001\t\t16\t\t2\t\t0\t\t0\t\t0\t\t0 Anjali Edake\t\t\tCONSTRUCTION CHEMICALS\t\tRISING SUN CHEMICAL SOLUTIONS PRIVATE LIMITED\t\t9371015298\t\t23\t\t14\t\t0\t\t6\t\t0\t\t0 Swati Gaikwad\t\t\tMachinery & Equipment Manufacture\t\t55 ABUNDANCE PACKAGING SOLUTIONS\t\t9923833031\t\t13\t\t9\t\t0\t\t3\t\t0\t\t0 Harshal Galande\t\t\tCommercial Builder\t\tThe Venturesome Engineers\t\t9595970401\t\t3\t\t10\t\t0\t\t0\t\t0\t\t0 Darshan Gandhi\t\t\tTicketing\t\tTicket Point Inc\t\t+919422068811\t\t7\t\t32\t\t0\t\t1\t\t1\t\t0 Mahendra Ganje\t\t\tSign Company\t\tSai Emerald\t\t9373646864\t\t3\t\t32\t\t0\t\t6\t\t0\t\t2 Rahul Garje\t\t\tInternal Audit\t\tAdmirable Buisness Care Pvt Ltd\t\t8446998372\t\t13\t\t3\t\t0\t\t1\t\t0\t\t1 AMEYA GATNE\t\t\tTravel Agent\t\tENTHUSIASTIX MANAGEMENT PVT LTD\t\t7775080111\t\t15\t\t49\t\t4\t\t7\t\t0\t\t0 Chhaya Golatgaonkar\t\t\tFamily Law\t\tAdv CSG & Associates\t\t9421994405\t\t23\t\t3\t\t2\t\t6\t\t0\t\t0 Mandar Gore\t\t\tPainter\t\tMARK ASSOCIATES\t\t9823702151\t\t14\t\t12\t\t0\t\t3\t\t0\t\t0 Prakkash Haamaand\t\t\tProperty Construction Loan\t\tSri Kubera Consultancy & services\t\t9975849840\t\t21\t\t7\t\t0\t\t1\t\t0\t\t0 Aliakbar Hakimji\t\t\tArchitectural Services\t\tBreathe Architecture\t\t8928235626\t\t15\t\t6\t\t1\t\t4\t\t0\t\t0 Fatema Haveliwala\t\t\tDigital Marketing\t\tWebtech Digital Marketing Services\t\t7559213523\t\t5\t\t15\t\t7\t\t1\t\t0\t\t0 Gaurav Jadhav\t\t\tResidential Modular Furniture Manufacturer\t\tDecortale Interiors\t\t8379997577\t\t4\t\t8\t\t1\t\t4\t\t0\t\t1 Manohar Jagdale\t\t\tCorporate Lawyer\t\tNEW GENERATION LAW FIRM\t\t9226579876\t\t18\t\t20\t\t1\t\t6\t\t0\t\t0 Ganesh Jagtap\t\t\tLife and Disability Insurance\t\tLife Insurance Agency\t\t9921881913\t\t23\t\t11\t\t5\t\t2\t\t0\t\t1 Raunaq Jain\t\t\tGlass\t\tArham Glass\t\t09833113156\t\t1\t\t18\t\t0\t\t0\t\t1\t\t2 Shakil Jainuddin Mujawar\t\t\tCA Direct Tax\t\tCompliance Station Private Limited\t\t8329858538\t\t4\t\t2\t\t2\t\t0\t\t0\t\t1 Vedant Joshi\t\t\tWater Purification & Dispensing Systems\t\tPure H2O Systems\t\t7057307714\t\t2\t\t7\t\t0\t\t5\t\t0\t\t0 Abhishek Kadam\t\t\tACRYLIC COVER AND GUARDING\t\tTechnoguard Enterprises\t\t09665776593\t\t0\t\t10\t\t0\t\t4\t\t0\t\t2 Sneha Kalshetty\t\t\tTax Law\t\tAPEX BUSINESS SOLUTIONS\t\t9970408428\t\t11\t\t12\t\t1\t\t0\t\t0\t\t0 ASHWIN KANHERE\t\t\tIndustrial Maintenance Software\t\tAppostrofy Technologies (OPC) Pvt Ltd\t\t9860195932\t\t8\t\t5\t\t1\t\t5\t\t0\t\t0 Seema Kasarikar Patil\t\t\tEmployment Law Consultant\t\tPNKP TAX & CORPORATE COMPLIANCES PRIVATE LIMITED\t\t9921779632\t\t21\t\t37\t\t13\t\t6\t\t0\t\t0 Dattatray Kautkar\t\t\tAGRO TOURISM RESORT\t\tSanskruti Agro Tourism\t\t7588493939\t\t13\t\t8\t\t1\t\t3\t\t0\t\t0 Suhel Khan\t\t\tHealth & Wellness Services\t\tSana Hospital\t\t9763067782\t\t1\t\t1\t\t0\t\t1\t\t0\t\t0 Amit Kharat\t\t\tCivil/structural engineer\t\tAmit construction\t\t9011227000\t\t0\t\t0\t\t0\t\t0\t\t0\t\t2 ANSHUL KHARE\t\t\tINVESTMENT ADVISOR\t\tInertia : Equities For Wealth\t\t+919881127924\t\t20\t\t22\t\t1\t\t3\t\t0\t\t0 Chirag Kolan\t\t\tHotel and Office Chairs manufacturer\t\tKayra's Seating Solution\t\t8830960856\t\t4\t\t20\t\t0\t\t1\t\t0\t\t0 Sulakshana Kshirsagar\t\t\tAstrologist\t\tAstrology and Vastu Consultant\t\t+918793044453\t\t33\t\t18\t\t3\t\t11\t\t0\t\t0 Sarika Kulkarni\t\t\tCompany Secretary\t\tEDUGEIST PRIVATE LIMITED\t\t9423151710\t\t22\t\t30\t\t4\t\t1\t\t0\t\t0 Narendra Kulkarni\t\t\tInvestigative Services/Detective\t\tNoetic Intelligence Solutions Pvt. Ltd.\t\t+91 91751 62995\t\t17\t\t7\t\t0\t\t3\t\t0\t\t0 RUBY KUMARI\t\t\tForeign Education Consultant\t\tGlobous Training & Consultancy\t\t8698657087\t\t25\t\t12\t\t2\t\t9\t\t0\t\t0 Yogesh Lahoti\t\t\tGeneral Insurance\t\tSamruddhi Insurance services\t\t9371003006\t\t0\t\t13\t\t0\t\t0\t\t0\t\t0 GORAKH LAMKHADE\t\t\tAuto/Car Sales\t\tSAI ENTERPRISES\t\t8149583030\t\t7\t\t20\t\t0\t\t0\t\t0\t\t1 Mahendra Luniya\t\t\tStock Broker\t\tVighnaharta Gold Ltd\t\t9881136531\t\t26\t\t32\t\t4\t\t4\t\t0\t\t0 Gayatri Mahajan\t\t\tInterior Design - Commercial\t\tMAHAJAN CONSULTANTS\t\t8378062232\t\t13\t\t7\t\t1\t\t2\t\t0\t\t0 ATUL MAHESHWARI\t\t\tTrading Tips (Equity)\t\tChartgun\t\t8770963613\t\t0\t\t2\t\t1\t\t1\t\t0\t\t0 Tushar Mantri\t\t\tComputer Retailer\t\tSanveer Infotech\t\t+91-9850971880\t\t15\t\t1\t\t0\t\t2\t\t0\t\t0 Ashish Mirgane\t\t\tSoftware Optimization\t\tInformation Technology Support Center Private Limited\t\t9527840399\t\t23\t\t11\t\t2\t\t1\t\t0\t\t0 Tarun Mittal\t\t\tGold and silver Jewelery\t\tMittal Jewellers\t\t9561456099\t\t14\t\t19\t\t1\t\t6\t\t0\t\t0 Pankaj Mundada\t\t\tApparel\t\tPankaj Creations\t\t9823143551\t\t4\t\t13\t\t0\t\t1\t\t0\t\t0 YASHDEEP NAGARKAR\t\t\tStock Broker\t\tUNNATI INVESTMENTS\t\t+919890376386\t\t14\t\t8\t\t4\t\t6\t\t0\t\t0 Mukesh Narayan Bhujbal\t\t\tApp Developer\t\tAutoFlow Technologies\t\t9881741393\t\t22\t\t6\t\t2\t\t6\t\t0\t\t0 Rahul Pal\t\t\tSole Selling\t\tPal Properties\t\t0\t\t13\t\t13\t\t4\t\t10\t\t0\t\t1 Monali Panbude\t\t\tPublic Relation\t\tVantage Point\t\t9820223580\t\t21\t\t4\t\t4\t\t0\t\t0\t\t0 Manish Pande\t\t\tBusiness Consultant - Organization & Process\t\tiMPower Projects & Business Solutions\t\t9540087100\t\t20\t\t6\t\t2\t\t11\t\t0\t\t0 Soaham Panse\t\t\tLawyer\t\tPentacles Legal Partners LLP\t\t8087674393\t\t25\t\t17\t\t0\t\t10\t\t0\t\t0 Mili Paul\t\t\tPranic Healing\t\tCelestial Healing Studio\t\t8554848989\t\t6\t\t19\t\t0\t\t6\t\t0\t\t0 Surendra Pawar\t\t\tAdvertising Agency\t\tBrandband Media Pvt. Ltd.\t\t09372341409\t\t6\t\t2\t\t0\t\t2\t\t0\t\t0 Santosh Phad\t\t\tNon-Profits/Fundraising Organizations\t\tThinks Sharp Foundation\t\t9892742011\t\t10\t\t7\t\t0\t\t5\t\t0\t\t0 Pradeep Pillai\t\t\tEducation Aggregator\t\tACADMART SOLUTIONS PVT LTD\t\t7755983040\t\t11\t\t13\t\t0\t\t10\t\t0\t\t1 Tushar Pokarna\t\t\tElectronics Retailer\t\tPOKARNA ELECTRONICS\t\t9881123643\t\t22\t\t28\t\t7\t\t0\t\t0\t\t1 Nikketh R Pokharrnaa\t\t\tFireworks\t\tNikketh Ventures\t\t9175921793\t\t18\t\t9\t\t2\t\t0\t\t0\t\t0 Vibhakar Ramtirthkar\t\t\tHuman Resources\t\tSVR Associates\t\t9371001906\t\t2\t\t5\t\t0\t\t2\t\t0\t\t0 Bhavik Rathod\t\t\tTIMBER PLYWOOD & LAMINATES\t\tMANEE TIMBERS\t\t9890208344\t\t15\t\t25\t\t0\t\t8\t\t0\t\t0 UJWAL RATHOD\t\t\tCCTV\t\tAVTECH SOLUTIONS\t\t9762333619\t\t11\t\t43\t\t0\t\t7\t\t0\t\t0 Sandeep Saklecha\t\t\tSolar\t\tENERGY MIX INDIA\t\t7304755525\t\t18\t\t3\t\t0\t\t0\t\t0\t\t0 Nilesh Salunke\t\t\tUPS/Inverter\t\tAIMS Sales\t\t+91 9881091150\t\t5\t\t19\t\t0\t\t2\t\t0\t\t0 Akshay Sane\t\t\tAccounts Outsourcing\t\tAkshay Sane & Associates\t\t9960125781\t\t10\t\t9\t\t0\t\t8\t\t1\t\t0 Arvind Sarasambi\t\t\tDoctor/Physician\t\tSai Clinic\t\t+91 9922432710\t\t5\t\t12\t\t0\t\t0\t\t0\t\t2 Shailesh Sawant\t\t\tFurniture manufacture\t\tBlue Ribbon Furnishers Pvt Ltd.\t\t9850616799\t\t9\t\t10\t\t0\t\t1\t\t0\t\t0 Harshal Shah\t\t\tBath Accessories\t\tPurva Enterprises\t\t9890766660\t\t16\t\t14\t\t0\t\t3\t\t0\t\t0 Shraddha Shah\t\t\tMutual Funds\t\tSancheet Investment\t\t9370666203\t\t2\t\t7\t\t0\t\t1\t\t0\t\t0 Sarika Shah\t\t\tEvent Manager/Marketer\t\tDream Events\t\t9960139446\t\t40\t\t22\t\t3\t\t6\t\t0\t\t0 Ramesh Sharma\t\t\tCommercial Loans\t\tEMPOWER FINANCIAL ADVISORY SERVICES\t\t9765553252\t\t9\t\t13\t\t3\t\t5\t\t0\t\t0 Umesh Shinde\t\t\tRto consultant\t\tShinde and Associates\t\t9922412349\t\t6\t\t34\t\t0\t\t4\t\t0\t\t0 Ajay Shinde\t\t\tElectrical Contractor\t\tReliable Electrofab Corporation\t\t9594919151\t\t6\t\t10\t\t0\t\t0\t\t0\t\t1 Archan Shitole\t\t\tGifts\t\tA P Creation Cystal Art\t\t0808777",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UC8ji2ttEgtRLlzSE0JSHbEyIsjU5bPdSOxcOcFI6yk/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 791669905,
+          "mode": "list",
+          "cachedResultName": "Final Sheet ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1UC8ji2ttEgtRLlzSE0JSHbEyIsjU5bPdSOxcOcFI6yk/edit#gid=791669905"
+        },
+        "options": {
+          "returnFirstMatch": true
+        }
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        608,
+        288
+      ],
+      "id": "be775f12-eaff-4e87-a26c-240a4c7a1f88",
+      "name": "Get row(s) in sheet in Google Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7HTr4wvwt22EmIqa",
+          "name": "Google Sheets account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{$node[\"Telegram Trigger\"].json[\"message\"][\"chat\"][\"id\"]}}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1008,
+        -128
+      ],
+      "id": "2e67d6ab-62be-45ed-b53d-73910ac5a32d",
+      "name": "Send a text message1",
+      "webhookId": "43d71a9d-2e5d-4529-a754-223e0a02604e",
+      "credentials": {
+        "telegramApi": {
+          "id": "opagXsxbSlKSHPBC",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAudio",
+        "chatId": "={{$node[\"Telegram Trigger\"].json[\"message\"][\"chat\"][\"id\"]}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1040,
+        32
+      ],
+      "id": "a7235f89-ad04-4022-938c-5850465042c4",
+      "name": "Send an audio file",
+      "webhookId": "43d71a9d-2e5d-4529-a754-223e0a02604e",
+      "credentials": {
+        "telegramApi": {
+          "id": "opagXsxbSlKSHPBC",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "fdad519c-a926-4d5a-a92e-e9930f812d71",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "55ff99cd70f3b0a7968fc7274f79548867cbf96c71229b653e3fc5bf1721e9f6"
+  },
+  "id": "s7AMQm36jwrlKPMW",
+  "tags": []
+}

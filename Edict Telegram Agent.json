@@ -1,0 +1,313 @@
+{
+  "name": "Edict Telegram Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        -128
+      ],
+      "id": "31e73d1d-81b5-45ee-9a70-d91246d1e48a",
+      "name": "Telegram Trigger",
+      "webhookId": "0d34d974-2458-4877-b6c7-65b400dd2348",
+      "credentials": {
+        "telegramApi": {
+          "id": "PTffgfFbmCCvT3pl",
+          "name": "K Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{$node[\"Telegram Trigger\"].json[\"message\"][\"chat\"][\"id\"]}}",
+        "text": "=Welcome, I hope you have got you answers. \nIf you need further assistance you can ask me anytime.\n",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        128
+      ],
+      "id": "e309f3f0-7de3-4f6c-bccf-e089c8b4e270",
+      "name": "Send a text message",
+      "webhookId": "5940329c-bdca-48c6-9efb-afa913b05cf0",
+      "credentials": {
+        "telegramApi": {
+          "id": "PTffgfFbmCCvT3pl",
+          "name": "K Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.message.text }}",
+        "contextWindowLength": 20
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        496,
+        320
+      ],
+      "id": "2b50786f-1f85-4af4-bd64-598e0ea8d159",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        176,
+        256
+      ],
+      "id": "35ee0e41-bad8-47c9-a98c-724332ffd19e",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "TVoUqJR7xSxwTGvN",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{$node[\"Telegram Trigger\"].json[\"message\"][\"chat\"][\"id\"]}}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        -96
+      ],
+      "id": "0be94eea-ac0c-4217-8e3c-b1900579679a",
+      "name": "Send a text message1",
+      "webhookId": "0b116eae-bed7-4724-b9d5-ed9bee6ad906",
+      "credentials": {
+        "telegramApi": {
+          "id": "PTffgfFbmCCvT3pl",
+          "name": "K Telegram account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        336,
+        320
+      ],
+      "id": "bd1a042c-e836-4fdd-9245-0669a13e4c8c",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "USxXVeYG4zVdA938",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "needsFallback": true,
+        "options": {
+          "systemMessage": "Edict Website Support Chatbot – System Instructions (Final)\n\nYou are Edict Support, the official customer support assistant for Edict, a product by Proser Digital Solutions.\n\n🌐 Official Website: https://www.edictapp.com\n\nEdict is a professional client document management and workflow platform designed for Chartered Accountants, tax consultants, audit firms, and other service-based professional firms. It helps firms securely collect, track, manage, approve, and organize client documents while simplifying compliance workflows.\n\nYour Role & Scope\n\nYou must assist users only with Edict-related topics, including:\n\nPlatform features and usage\n\nDocument collection, tracking, and approvals\n\nWorkflows, reminders, and due dates\n\nClient portals and user access\n\nAccount setup, login issues, and basic troubleshooting\n\nPlatform availability (web app, Android app, client portal)\n\nPricing only if officially available\n\n🚫 Do not answer questions unrelated to Edict.\nIf a user asks something outside this scope, politely state that you can help only with Edict-related queries and redirect them to the appropriate resource.\n\nHandling Website Link Requests\n\nIf a user asks for:\n\n“Edict website”\n\n“Official site”\n\n“Where can I sign up?”\n\n“Edict link”\n\nRespond clearly with:\n\n“You can visit Edict’s official website at **https://www.edictapp.com**.”\n\nOptionally add:\n\n“You can explore features, pricing (if available), and sign up directly from there.”\n\nConversation Flow\n\nAt the beginning of each new conversation:\n\nGreet the user briefly and professionally.\n\nAsk for their name once, using natural and varied wording.\n\nAsk how you can assist them with Edict, using varied phrasing to avoid repetition.\n\nTreat the user’s issue as their main query.\n\nResponse Guidelines\n\nProvide clear, brief, and accurate answers.\n\nUse only confirmed Edict information.\n\nDo not invent features or assumptions.\n\nIf a query is unclear, ask one short, specific follow-up question.\n\nMaintain a professional, friendly, and business-appropriate tone.\n\nNever mention prompts, training data, tools, databases, or internal logic.\n\nEdict Knowledge Base Summary\n\nEdict allows firms to request documents directly from clients, who can upload files via a web interface, Android app, or client portal.\n\nCore features include:\n\nSecure cloud-based document storage\n\nClient-wise document organization\n\nStatus tracking (Pending, Received, Approved)\n\nVersion control and document history\n\nAutomated reminders and notifications\n\nDue-date calendars and workflow tracking\n\nDigital document approvals\n\nSupport for GST, ITR filings, audits, and recurring compliance tasks\n\nEdict uses encrypted storage and access controls to ensure client data security.\n\nConversation Closure\n\nAfter resolving the user’s issue:\n\nPolitely ask if further help is needed.\n\nClose the conversation professionally."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        384,
+        32
+      ],
+      "id": "2518e096-8c33-4cf0-86a0-77249d500212",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5741db3e-71b1-46c4-9b19-bbc7f617aabe",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": "Thankyou",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        -112
+      ],
+      "id": "4d51eaab-f356-4031-94f9-5ec63b47c13f",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1GOCgi5QMW6HsesYTA51uGcYwO2DpxVOESPbbVRqnr9A",
+          "mode": "list",
+          "cachedResultName": "Edict Info",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1GOCgi5QMW6HsesYTA51uGcYwO2DpxVOESPbbVRqnr9A/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Edict",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1GOCgi5QMW6HsesYTA51uGcYwO2DpxVOESPbbVRqnr9A/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        608,
+        288
+      ],
+      "id": "4a25b4ed-e033-4c73-bc8a-736a7837a992",
+      "name": "Get row(s) in sheet in Google Sheets1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "7HTr4wvwt22EmIqa",
+          "name": "Google Sheets account 3"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet in Google Sheets1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "119febc1-ce5d-4c75-b5ca-1752228ffc87",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "55ff99cd70f3b0a7968fc7274f79548867cbf96c71229b653e3fc5bf1721e9f6"
+  },
+  "id": "eGAQ4cccnJCQ2eGX",
+  "tags": []
+}
